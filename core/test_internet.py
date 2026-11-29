@@ -91,13 +91,25 @@ def _medir_descarga(duracion_max: float = 8.0) -> tuple[float | None, str]:
     Descarga datos de un servidor público y mide Mbps.
     Devuelve (mbps, fuente) o (None, motivo_error).
     """
+    if (
+        isinstance(duracion_max, bool)
+        or not isinstance(duracion_max, (int, float))
+        or not math.isfinite(duracion_max)
+        or duracion_max <= 0
+    ):
+        return None, "Duración máxima inválida"
+
+    # urllib applies this timeout to individual blocking network operations,
+    # not to the total transfer. Keep a stalled connection from blocking
+    # longer than this measurement's configured duration.
+    timeout = min(12.0, float(duracion_max))
     ctx = _ssl_ctx()
 
     for nombre, url in _DOWNLOAD_URLS:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Visor-NOC/2.0"})
             t0 = time.perf_counter()
-            with urllib.request.urlopen(req, context=ctx, timeout=12) as resp:
+            with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
                 descargado = 0
                 chunk = 65536
                 while True:

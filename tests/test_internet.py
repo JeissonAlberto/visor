@@ -5,9 +5,61 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from core.test_internet import (
-    _medir_con_speedtest, _medir_subida, _medir_throughput_tcp,
+    _medir_con_speedtest, _medir_descarga, _medir_subida, _medir_throughput_tcp,
     _ping_latencias, _ssl_ctx,
 )
+
+
+class DownloadTimeoutTests(unittest.TestCase):
+    def test_download_timeout_is_capped_by_measurement_duration(self):
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, *_args, **_kwargs):
+                return b""
+
+        with (
+            patch("core.test_internet._DOWNLOAD_URLS", [("test", "https://example.test")]),
+            patch("core.test_internet._ssl_ctx"),
+            patch("core.test_internet.urllib.request.urlopen", return_value=Response()) as open_url,
+            patch("core.test_internet.time.perf_counter", side_effect=[10.0, 11.0, 11.0]),
+        ):
+            _medir_descarga(duracion_max=3)
+
+        self.assertEqual(open_url.call_args.kwargs["timeout"], 3.0)
+
+    def test_download_timeout_does_not_exceed_default_cap(self):
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self, *_args, **_kwargs):
+                return b""
+
+        with (
+            patch("core.test_internet._DOWNLOAD_URLS", [("test", "https://example.test")]),
+            patch("core.test_internet._ssl_ctx"),
+            patch("core.test_internet.urllib.request.urlopen", return_value=Response()) as open_url,
+            patch("core.test_internet.time.perf_counter", side_effect=[10.0, 11.0, 11.0]),
+        ):
+            _medir_descarga(duracion_max=20)
+
+        self.assertEqual(open_url.call_args.kwargs["timeout"], 12.0)
+
+    def test_download_rejects_invalid_duration_without_network_access(self):
+        for duration in (0, -1, float("inf"), float("nan"), True, "8"):
+            with self.subTest(duration=duration), patch(
+                "core.test_internet.urllib.request.urlopen"
+            ) as open_url:
+                self.assertEqual(_medir_descarga(duration), (None, "Duración máxima inválida"))
+            open_url.assert_not_called()
 
 
 class InternetSecurityTests(unittest.TestCase):

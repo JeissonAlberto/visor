@@ -188,8 +188,19 @@ def _medir_con_speedtest() -> tuple[float | None, float | None, str]:
 def _medir_subida(duracion_max: float = 10.0) -> tuple[float | None, str]:
     """
     Sube datos a varios servidores en orden y mide Mbps.
+    `duracion_max` limita el timeout de cada operación bloqueante de red; no es
+    un plazo total estricto, porque urllib aplica el timeout por operación.
     Devuelve (mbps, fuente) o (None, motivo_error).
     """
+    if (
+        isinstance(duracion_max, bool)
+        or not isinstance(duracion_max, (int, float))
+        or not math.isfinite(duracion_max)
+        or duracion_max <= 0
+    ):
+        return None, "Duración máxima inválida"
+
+    timeout = min(15.0, float(duracion_max))
     ctx = _ssl_ctx()
 
     for nombre, url, method, size in _UPLOAD_ENDPOINTS:
@@ -209,7 +220,7 @@ def _medir_subida(duracion_max: float = 10.0) -> tuple[float | None, str]:
             # urlopen returns after the response headers arrive, once the
             # request body has been sent; do not include response-body time in
             # the upload throughput measurement.
-            with urllib.request.urlopen(req, context=ctx, timeout=15):
+            with urllib.request.urlopen(req, context=ctx, timeout=timeout):
                 elapsed = time.perf_counter() - t0
 
             if elapsed > 0.2:

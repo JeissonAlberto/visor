@@ -62,6 +62,52 @@ class DownloadTimeoutTests(unittest.TestCase):
             open_url.assert_not_called()
 
 
+class UploadTimeoutTests(unittest.TestCase):
+    def test_upload_timeout_is_bounded_by_requested_duration(self):
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with (
+            patch("core.test_internet._UPLOAD_ENDPOINTS", [("test", "https://example.test", "POST", 2)]),
+            patch("core.test_internet._ssl_ctx"),
+            patch("core.test_internet.urllib.request.urlopen", return_value=Response()) as open_url,
+            patch("core.test_internet.time.perf_counter", side_effect=[10.0, 11.0]),
+        ):
+            _medir_subida(duracion_max=3)
+
+        self.assertEqual(open_url.call_args.kwargs["timeout"], 3.0)
+
+    def test_upload_timeout_keeps_default_cap_for_larger_duration(self):
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+        with (
+            patch("core.test_internet._UPLOAD_ENDPOINTS", [("test", "https://example.test", "POST", 2)]),
+            patch("core.test_internet._ssl_ctx"),
+            patch("core.test_internet.urllib.request.urlopen", return_value=Response()) as open_url,
+            patch("core.test_internet.time.perf_counter", side_effect=[10.0, 11.0]),
+        ):
+            _medir_subida(duracion_max=20)
+
+        self.assertEqual(open_url.call_args.kwargs["timeout"], 15.0)
+
+    def test_upload_rejects_invalid_duration_without_network_access(self):
+        for duration in (0, -1, float("inf"), float("nan"), True, "10"):
+            with self.subTest(duration=duration), patch(
+                "core.test_internet.urllib.request.urlopen"
+            ) as open_url:
+                self.assertEqual(_medir_subida(duration), (None, "Duración máxima inválida"))
+                open_url.assert_not_called()
+
+
 class InternetSecurityTests(unittest.TestCase):
     def test_upload_throughput_does_not_read_or_time_response_body(self):
         class Response:

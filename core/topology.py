@@ -247,7 +247,18 @@ def build_topology(
         wifi_error = "No se pudo consultar la tabla de asociaciones Wi-Fi opcional."
     raw_wifi_clients = wifi_data.get("clientes", [])
     if isinstance(raw_wifi_clients, list):
-        wifi_clients = [client for client in raw_wifi_clients if isinstance(client, dict)]
+        wifi_clients = []
+        for client in raw_wifi_clients:
+            mac = client.get("mac") if isinstance(client, dict) else None
+            # Valida el proveedor antes de normalizar MAC: un valor no textual
+            # no debe interrumpir la generación del informe de topología.
+            valid_mac = (
+                isinstance(mac, str)
+                and bool(re.fullmatch(r"[0-9A-Fa-f:.-]+", mac))
+                and len(re.sub(r"[^0-9a-fA-F]", "", mac)) == 12
+            )
+            if valid_mac:
+                wifi_clients.append(client)
         if len(wifi_clients) != len(raw_wifi_clients) and not wifi_error:
             wifi_error = "Se ignoraron registros Wi-Fi con formato inválido."
     else:

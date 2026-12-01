@@ -293,7 +293,15 @@ class TopologyTests(unittest.TestCase):
             discover_fn=lambda **kwargs: [],
             traceroute_fn=lambda target: [],
             ping_fn=self.ping,
-            wifi_provider=lambda: {"clientes": [{"mac": "AA:BB:CC:00:00:99"}, "malformed"]},
+            wifi_provider=lambda: {
+                "clientes": [
+                    {"mac": "AA:BB:CC:00:00:99"},
+                    "mac-missing",
+                    {"mac": None},
+                    {"mac": 123},
+                    {"mac": "not-a-mac"},
+                ]
+            },
         )
 
         self.assertEqual(len(result["wifi"]["clientes"]), 1)

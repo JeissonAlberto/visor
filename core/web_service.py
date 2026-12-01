@@ -190,8 +190,13 @@ def verificar_url(url: str, timeout: float = 5) -> dict:
         pass
     finally:
         # Cerrar también el socket cuando el resto de la comprobación web falla.
+        # Desde Python 3.6, close() puede propagar OSError; ese fallo de limpieza
+        # no debe impedir la comprobación HTTP independiente que sigue.
         if sock is not None:
-            sock.close()
+            try:
+                sock.close()
+            except OSError:
+                pass
 
     # 2. Medir tiempo de respuesta Web (HTTP/SSL) usando HEAD
     try:

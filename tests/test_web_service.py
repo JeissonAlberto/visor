@@ -240,6 +240,23 @@ class WebServiceTests(unittest.TestCase):
         connect.assert_called_once_with(("example.test", 80), timeout=1)
         sock.close.assert_called_once_with()
 
+    def test_socket_close_error_does_not_skip_http_probe(self):
+        sock = Mock()
+        sock.close.side_effect = OSError("close failed")
+        response = Mock(status=200)
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=None)
+
+        with patch("core.web_service.socket.create_connection", return_value=sock), patch(
+            "core.web_service.urllib.request.urlopen", return_value=response
+        ) as urlopen:
+            result = verificar_url("http://example.test")
+
+        self.assertTrue(result["online"])
+        self.assertEqual(result["http"], 200)
+        sock.close.assert_called_once_with()
+        urlopen.assert_called_once()
+
     def test_malformed_url_returns_result_without_network_request(self):
         with patch("core.web_service.socket.create_connection") as connect, patch(
             "core.web_service.urllib.request.urlopen"

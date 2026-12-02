@@ -62,6 +62,25 @@ class PathMonitorTests(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), "previous")
             self.assertEqual(list(Path(directory).glob("*.tmp")), [])
 
+    def test_atomic_write_cleanup_error_does_not_mask_replace_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "topology_live.json"
+            path.write_text("previous", encoding="utf-8")
+            original_unlink = Path.unlink
+
+            def fail_temporary_cleanup(candidate, *args, **kwargs):
+                if candidate.name.endswith(".tmp"):
+                    raise PermissionError("cleanup denied")
+                return original_unlink(candidate, *args, **kwargs)
+
+            with patch("core.path_monitor.os.replace", side_effect=OSError("replace failed")), patch.object(
+                Path, "unlink", fail_temporary_cleanup
+            ):
+                with self.assertRaisesRegex(OSError, "replace failed"):
+                    _atomic_write_text(path, "new")
+
+            self.assertEqual(path.read_text(encoding="utf-8"), "previous")
+
     def test_report_writer_keeps_probe_errors_in_new_csv(self):
         topology = {
             "ts": "2026-08-06T16:00:00",

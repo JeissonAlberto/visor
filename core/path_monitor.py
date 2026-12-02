@@ -179,7 +179,12 @@ def _atomic_write_text(path: Path, content: str) -> None:
         temporary_path = None
     finally:
         if temporary_path is not None:
-            temporary_path.unlink(missing_ok=True)
+            try:
+                temporary_path.unlink(missing_ok=True)
+            except OSError:
+                # No ocultar el error de escritura/reemplazo que hizo fallar
+                # la actualización; la limpieza es secundaria y best-effort.
+                pass
 
 
 def _flush_and_sync(handle) -> None:

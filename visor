@@ -9,11 +9,18 @@ while [ -h "$SOURCE" ]; do
     [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
 done
 ROOT="$(cd -P "$(dirname -- "$SOURCE")" >/dev/null 2>&1 && pwd)"
-PYTHON="$ROOT/.venv/bin/python"
-
-if [ ! -x "$PYTHON" ]; then
-    echo "Visor no está instalado. Ejecuta ./instalar.sh dentro del repositorio." >&2
-    exit 1
+if [ -n "${TERMUX_VERSION:-}" ] || [[ "${PREFIX:-}" == */com.termux/files/usr ]]; then
+    PYTHON="$(command -v python3 || true)"
+    if [ -z "$PYTHON" ]; then
+        echo "Python 3 no está disponible en Termux. Instala el paquete con: pkg install python" >&2
+        exit 1
+    fi
+else
+    PYTHON="$ROOT/.venv/bin/python"
+    if [ ! -x "$PYTHON" ]; then
+        echo "Visor no está instalado. Ejecuta ./instalar.sh dentro del repositorio." >&2
+        exit 1
+    fi
 fi
 
 exec "$PYTHON" "$ROOT/main.py" "$@"

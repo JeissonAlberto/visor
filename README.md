@@ -26,9 +26,9 @@
 
 ## 🚀 Instalación: clonar y escribir `visor`
 
-La instalación crea un entorno aislado dentro del repositorio, instala el comando y lo
-registra en el PATH del usuario. No necesitas activar entornos virtuales, ejecutar `pip`
-ni editar archivos de configuración.
+En Windows y Linux/macOS, el instalador crea un entorno aislado dentro del repositorio;
+en Termux usa el Python administrado por `pkg`. En todos los casos instala el comando
+`visor` en el PATH sin pedirte activar un entorno manualmente.
 
 ### Windows
 ```powershell
@@ -52,18 +52,38 @@ chmod +x instalar.sh visor
 ./instalar.sh
 ```
 
-Después de la instalación, desde cualquier carpeta:
+### Termux (Android)
+Ejecuta cada línea por separado en Termux; no combines `pkg update` con `pkg install`:
 
 ```bash
-visor
+pkg update
+pkg install python git
+cd ~
+git clone https://github.com/JeissonAlberto/visor.git
+cd visor
+chmod +x instalar.sh visor
+bash instalar.sh
 visor --version
 ```
 
-El instalador usa `.venv/` dentro del repositorio, no modifica el Python del sistema y
-no instala dependencias externas de Visor. Si mueves el repositorio después de instalar,
-vuelve a ejecutar el instalador para actualizar la ruta del comando.
+El instalador de Termux usa el Python que administra `pkg`, no crea un entorno `venv`
+ni instala paquetes con `pip`; Visor no requiere dependencias Python externas. Para
+actualizar una copia ya clonada:
 
-**Requisito:** Python 3.10+.
+```bash
+cd ~/visor
+git pull --ff-only origin main
+bash instalar.sh
+```
+
+El instalador de Linux/macOS usa `.venv/` dentro del repositorio y registra `visor` en
+`~/.local/bin`; no modifica el Python del sistema. Si mueves el repositorio después de
+instalar, vuelve a ejecutar el instalador para actualizar la ruta del comando. En Termux,
+el lanzador queda en `$PREFIX/bin`, que normalmente ya forma parte del `PATH`.
+
+**Requisito:** Python 3.10+. En Android, algunas funciones que dependen de utilidades
+externas de Linux pueden no estar disponibles; la instalación del comando no implica que
+todas las funciones de red hayan sido validadas en todos los dispositivos Termux.
 
 ---
 

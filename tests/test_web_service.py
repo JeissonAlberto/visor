@@ -352,6 +352,23 @@ class WebServiceTests(unittest.TestCase):
         self.assertTrue(context.check_hostname)
         connect.assert_called_once_with(("example.test", 443), timeout=5)
 
+    def test_ip_literal_url_also_uses_identity_verification(self):
+        for url in ("https://192.0.2.1", "https://[2001:db8::1]"):
+            with self.subTest(url=url):
+                web_service._SSL_CONTEXT = None
+                web_service._SSL_CONTEXT_HOSTNAME = None
+                response = Mock(status=200)
+                response.__enter__ = Mock(return_value=response)
+                response.__exit__ = Mock(return_value=None)
+                with patch("core.web_service.socket.create_connection"), patch(
+                    "core.web_service.urllib.request.urlopen", return_value=response
+                ) as urlopen:
+                    result = verificar_url(url)
+
+                self.assertTrue(result["online"])
+                self.assertTrue(urlopen.call_args.kwargs["context"].check_hostname)
+                self.assertEqual(urlopen.call_args.kwargs["context"].verify_mode, ssl.CERT_REQUIRED)
+
     def test_ipv6_url_uses_dual_stack_tcp_connection(self):
         response = Mock(status=200)
         response.__enter__ = Mock(return_value=response)

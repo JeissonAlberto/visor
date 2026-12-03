@@ -199,13 +199,9 @@ def verificar_url(url: str, timeout: float = 5) -> dict:
                 pass
 
     # 2. Medir tiempo de respuesta Web (HTTP/SSL) usando HEAD
-    try:
-        # Valida el nombre para dominios; se omite solo para hosts que son IP
-        # literales, donde normalmente el certificado identifica un dominio.
-        ipaddress.ip_address(host)
-        ctx = _ssl_ctx(check_hostname=False)
-    except (ValueError, TypeError):
-        ctx = _ssl_ctx(check_hostname=True)
+    # La verificación de identidad también aplica a IP literales: Python valida
+    # la IP frente al certificado, además de comprobar la cadena de confianza.
+    ctx = _ssl_ctx(check_hostname=True)
 
     try:
         headers = {

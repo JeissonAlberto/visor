@@ -24,8 +24,26 @@ class _FailingSocket:
     def send(self, payload):
         pass
 
+    def sendall(self, payload):
+        pass
+
     def recv(self, size):
         raise OSError("simulated receive failure")
+
+
+class _PartialSendSocket(_FailingSocket):
+    def __init__(self):
+        super().__init__()
+        self.payload = None
+
+    def send(self, payload):
+        return 1
+
+    def sendall(self, payload):
+        self.payload = payload
+
+    def recv(self, size):
+        return b"HTTP/1.0 200 OK\r\n"
 
 
 class RaptorEyeTests(unittest.TestCase):
@@ -48,6 +66,15 @@ class RaptorEyeTests(unittest.TestCase):
             _threat_scan_hosts("not-an-ip", 1)
         with self.assertRaises(ValueError):
             _threat_scan_hosts("2001:db8::/64", 1)
+
+    def test_banner_probe_sends_complete_http_request(self):
+        sock = _PartialSendSocket()
+        with patch("core.raptor_eye.socket.socket", return_value=sock):
+            self.assertEqual(_grab_banner("192.0.2.1", 80), "HTTP/1.0 200 OK")
+        self.assertEqual(
+            sock.payload,
+            b"GET / HTTP/1.0\r\nHost: 192.0.2.1\r\n\r\n",
+        )
 
     def test_banner_probe_closes_socket_when_receive_fails(self):
         sock = _FailingSocket()

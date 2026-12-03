@@ -101,7 +101,7 @@ def _grab_banner(ip: str, port: int, timeout: float = 1.0) -> str:
             s.connect((ip, port))
             # Enviar petición básica para forzar banner
             if port in (80, 8080, 8006):
-                s.send(b"GET / HTTP/1.0\r\nHost: " + ip.encode() + b"\r\n\r\n")
+                s.sendall(b"GET / HTTP/1.0\r\nHost: " + ip.encode() + b"\r\n\r\n")
             elif port == 21:
                 pass  # FTP envía banner solo
             banner = s.recv(256).decode(errors="ignore").strip()

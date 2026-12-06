@@ -235,8 +235,15 @@ def traceroute(target: str, max_hops: int = 20) -> list:
     except (OSError, subprocess.SubprocessError) as e:
         # Fallos esperables de la herramienta del sistema (ausente, timeout,
         # permisos o proceso fallido) se devuelven como un salto de error.
-        # Errores de programación no deben ocultarse como una traza vacía.
-        saltos.append({"hop": 0, "ip": "error", "hostname": str(e), "lat_ms": None, "timeout": True})
+        # No se incluye el texto de la excepción: puede repetir el comando y
+        # el destino introducido, que no deben propagarse al informe.
+        if isinstance(e, subprocess.TimeoutExpired):
+            detalle_error = "La ejecución de traceroute excedió el tiempo límite"
+        elif isinstance(e, OSError):
+            detalle_error = "La herramienta traceroute no está disponible o no pudo ejecutarse"
+        else:
+            detalle_error = "No se pudo ejecutar traceroute"
+        saltos.append({"hop": 0, "ip": "error", "hostname": detalle_error, "lat_ms": None, "timeout": True})
 
     return saltos
 

@@ -35,14 +35,34 @@ class HealthTests(unittest.TestCase):
                 traceroute("192.0.2.1", MAX_TRACE_HOPS + 1)
         run.assert_not_called()
 
-    def test_traceroute_reports_expected_system_errors(self):
+    def test_traceroute_reports_expected_system_errors_without_echoing_command(self):
+        target = "host-with-private-context.example"
         with patch("core.health.platform.system", return_value="Linux"), patch(
-            "core.health.subprocess.run", side_effect=subprocess.TimeoutExpired("traceroute", 60)
+            "core.health.subprocess.run",
+            side_effect=subprocess.TimeoutExpired(["traceroute", target], 60),
         ):
-            result = traceroute("192.0.2.1", 7)
+            result = traceroute(target, 7)
 
         self.assertEqual(result[0]["ip"], "error")
         self.assertTrue(result[0]["timeout"])
+        self.assertEqual(
+            result[0]["hostname"],
+            "La ejecución de traceroute excedió el tiempo límite",
+        )
+        self.assertNotIn(target, repr(result))
+
+    def test_traceroute_reports_missing_tool_without_echoing_os_error(self):
+        secret_detail = "private/path/traceroute"
+        with patch("core.health.platform.system", return_value="Linux"), patch(
+            "core.health.subprocess.run", side_effect=OSError(secret_detail)
+        ):
+            result = traceroute("192.0.2.1", 7)
+
+        self.assertEqual(
+            result[0]["hostname"],
+            "La herramienta traceroute no está disponible o no pudo ejecutarse",
+        )
+        self.assertNotIn(secret_detail, repr(result))
 
     def test_traceroute_does_not_hide_unexpected_errors(self):
         with patch("core.health.platform.system", return_value="Linux"), patch(

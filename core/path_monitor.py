@@ -271,7 +271,12 @@ def run_topology_watch(host: str = "8.8.8.8", interval_s: int = 60,
                 if isinstance(telemetry_result, dict) and telemetry_result.get("sent"):
                     print("  telemetría: evento enviado")
             except (OSError, RuntimeError, ValueError) as exc:
-                print(f"[{datetime.now().isoformat(timespec='seconds')}] muestra no disponible: {exc}")
+                # El detalle puede repetir rutas o datos de entrada; la clase
+                # conserva una pista útil sin exponer el texto original.
+                print(
+                    f"[{datetime.now().isoformat(timespec='seconds')}] "
+                    f"muestra no disponible ({type(exc).__name__}; detalle omitido)"
+                )
             completed += 1
             if cycles and completed >= cycles:
                 break

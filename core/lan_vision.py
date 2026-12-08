@@ -154,6 +154,9 @@ def _scan_ports_fast(ip: str, ports: list = None) -> list:
         ports = [22, 23, 80, 443, 445, 3389, 8080, 8291, 8728, 8729]
     if not ports:
         return []
+    ports = list(ports)
+    if any(type(port) is not int or not 1 <= port <= 65535 for port in ports):
+        raise ValueError("los puertos deben ser enteros entre 1 y 65535")
 
     abiertos = []
     try:

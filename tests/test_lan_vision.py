@@ -77,6 +77,21 @@ class LanVisionTests(unittest.TestCase):
             self.assertEqual(_scan_ports_fast("192.0.2.1", []), [])
         executor.assert_not_called()
 
+    def test_rejects_invalid_ports_before_creating_sockets_or_workers(self):
+        for ports in ([0], [65536], [-1], [True], ["443"]):
+            with self.subTest(ports=ports), patch(
+                "core.lan_vision.concurrent.futures.ThreadPoolExecutor"
+            ) as executor, patch("core.lan_vision.socket.socket") as socket_factory:
+                with self.assertRaisesRegex(ValueError, "enteros entre 1 y 65535"):
+                    _scan_ports_fast("192.0.2.1", ports)
+                executor.assert_not_called()
+                socket_factory.assert_not_called()
+
+    def test_accepts_valid_boundary_ports(self):
+        with patch("core.lan_vision.concurrent.futures.ThreadPoolExecutor") as executor:
+            _scan_ports_fast("192.0.2.1", [1, 65535])
+        executor.assert_called_once_with(max_workers=2)
+
     def test_port_probe_caps_worker_pool_for_custom_port_lists(self):
         ports = list(range(1, MAX_PORT_WORKERS * 2 + 1))
         with patch("core.lan_vision.concurrent.futures.ThreadPoolExecutor") as executor:

@@ -34,6 +34,14 @@ class SecurityAuditTests(unittest.TestCase):
         self.assertEqual(result["puertos_abiertos"], [])
         scan.assert_not_called()
 
+    def test_scan_duration_uses_monotonic_clock_not_wall_clock(self):
+        with patch("core.security.time.monotonic", side_effect=[10.0, 11.234]), patch(
+            "core.security.time.time", side_effect=AssertionError("wall clock used")
+        ):
+            result = auditoria_completa("192.0.2.1", [])
+
+        self.assertEqual(result["tiempo_escaneo"], 1.23)
+
 
 if __name__ == "__main__":
     unittest.main()

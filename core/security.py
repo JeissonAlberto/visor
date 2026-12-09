@@ -84,7 +84,9 @@ def auditoria_completa(ip: str, rango_puertos: list = None) -> dict:
         rango_puertos = _normalizar_puertos(rango_puertos)
 
     resultados = []
-    t_inicio = time.time()
+    # El reloj de pared puede ajustarse mientras corre el escaneo; las
+    # duraciones deben medirse con un reloj monotónico.
+    t_inicio = time.monotonic()
 
     if rango_puertos:
         worker_count = min(50, len(rango_puertos))
@@ -100,7 +102,7 @@ def auditoria_completa(ip: str, rango_puertos: list = None) -> dict:
                     if res:
                         resultados.append(res)
 
-    t_total = round(time.time() - t_inicio, 2)
+    t_total = round(time.monotonic() - t_inicio, 2)
     
     # Calcular nivel de riesgo general del host
     riesgos = [r["riesgo"] for r in resultados]

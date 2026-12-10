@@ -69,9 +69,28 @@ def _recommendation(kind: str, exception: str) -> str:
 def scan_file(path: Path, root: Path) -> list[Finding]:
     try:
         text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return [Finding(
+            file=str(path.relative_to(root)),
+            line=0,
+            column=0,
+            kind="scan_error",
+            exception=type(exc).__name__,
+            source="No se pudo leer el archivo como texto UTF-8.",
+            recommendation="Verificar permisos, contenido y codificación antes de considerar completa la auditoría.",
+        )]
+    try:
         tree = ast.parse(text, filename=str(path))
-    except (OSError, UnicodeDecodeError, SyntaxError):
-        return []
+    except SyntaxError as exc:
+        return [Finding(
+            file=str(path.relative_to(root)),
+            line=exc.lineno or 0,
+            column=exc.offset or 0,
+            kind="scan_error",
+            exception="SyntaxError",
+            source="El archivo contiene sintaxis que impide analizarlo.",
+            recommendation="Corregir la sintaxis y volver a ejecutar la auditoría.",
+        )]
 
     lines = text.splitlines()
     findings: list[Finding] = []

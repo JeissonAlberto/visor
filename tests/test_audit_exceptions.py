@@ -18,6 +18,25 @@ class AuditExceptionsTests(unittest.TestCase):
             self.assertEqual(findings[0].kind, "bare_except")
             self.assertEqual(findings[1].exception, "Exception")
 
+    def test_reports_syntax_errors_instead_of_silently_ignoring_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "broken.py").write_text("def broken(:\\n    pass\\n", encoding="utf-8")
+            findings = scan(root, set())
+            self.assertEqual(len(findings), 1)
+            self.assertEqual(findings[0].kind, "scan_error")
+            self.assertEqual(findings[0].exception, "SyntaxError")
+            self.assertEqual(findings[0].line, 1)
+
+    def test_reports_unreadable_encoding_instead_of_silently_ignoring_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "binary.py").write_bytes(bytes((255, 254)))
+            findings = scan(root, set())
+            self.assertEqual(len(findings), 1)
+            self.assertEqual(findings[0].kind, "scan_error")
+            self.assertEqual(findings[0].exception, "UnicodeDecodeError")
+
     def test_ignores_specific_handlers_and_excluded_directories(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -1,6 +1,9 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+import scripts.audit_exceptions as audit_exceptions
 
 from scripts.audit_exceptions import scan
 
@@ -36,6 +39,22 @@ class AuditExceptionsTests(unittest.TestCase):
             self.assertEqual(len(findings), 1)
             self.assertEqual(findings[0].kind, "scan_error")
             self.assertEqual(findings[0].exception, "UnicodeDecodeError")
+
+    def test_reports_directory_walk_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def failing_walk(path, onerror):
+                onerror(PermissionError(13, "denied", str(path / "restricted")))
+                return iter(())
+
+            with patch.object(audit_exceptions.os, "walk", side_effect=failing_walk):
+                findings = audit_exceptions.scan(root, set())
+
+            self.assertEqual(len(findings), 1)
+            self.assertEqual(findings[0].kind, "scan_error")
+            self.assertEqual(findings[0].exception, "PermissionError")
+            self.assertEqual(findings[0].file, str(root / "restricted"))
 
     def test_ignores_specific_handlers_and_excluded_directories(self):
         with tempfile.TemporaryDirectory() as directory:

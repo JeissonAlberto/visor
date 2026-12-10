@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 import sys
 from collections import Counter
 from dataclasses import asdict, dataclass
@@ -112,16 +113,29 @@ def scan_file(path: Path, root: Path) -> list[Finding]:
     return findings
 
 
-def iter_python_files(root: Path, excluded: set[str]):
-    for path in sorted(root.rglob("*.py")):
-        if any(part in excluded for part in path.parts):
-            continue
-        yield path
+def iter_python_files(root: Path, excluded: set[str], onerror=None):
+    for directory, subdirectories, filenames in os.walk(root, onerror=onerror):
+        subdirectories[:] = sorted(name for name in subdirectories if name not in excluded)
+        for filename in sorted(filenames):
+            if filename.endswith(".py"):
+                yield Path(directory) / filename
 
 
 def scan(root: Path, excluded: set[str]) -> list[Finding]:
     findings: list[Finding] = []
-    for path in iter_python_files(root, excluded):
+
+    def report_walk_error(exc: OSError) -> None:
+        findings.append(Finding(
+            file=str(Path(exc.filename)) if exc.filename else str(root),
+            line=0,
+            column=0,
+            kind="scan_error",
+            exception=type(exc).__name__,
+            source="No se pudo recorrer un directorio del árbol.",
+            recommendation="Verificar permisos y accesibilidad de la ruta; repetir la auditoría.",
+        ))
+
+    for path in iter_python_files(root, excluded, onerror=report_walk_error):
         findings.extend(scan_file(path, root))
     return findings
 

@@ -21,6 +21,20 @@ class SecurityAuditTests(unittest.TestCase):
         self.assertEqual(len(normalized), MAX_AUDIT_PORTS)
         self.assertEqual(normalized[-1], MAX_AUDIT_PORTS)
 
+    def test_normalization_bounds_consumption_of_iterators(self):
+        consumed = []
+
+        def endless_ports():
+            port = 0
+            while True:
+                consumed.append(port)
+                yield port
+                port += 1
+
+        normalized = _normalizar_puertos(endless_ports())
+        self.assertEqual(normalized, list(range(1, MAX_AUDIT_PORTS)))
+        self.assertEqual(len(consumed), MAX_AUDIT_PORTS)
+
     def test_audit_processes_ports_in_bounded_batches(self):
         with patch("core.security.escanear_puerto", return_value=None) as scan:
             auditoria_completa("192.0.2.1", range(1, 80))

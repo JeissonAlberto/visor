@@ -7,6 +7,7 @@ import socket
 import concurrent.futures
 import time
 from datetime import datetime
+from itertools import islice
 
 # Evita que una entrada de configuración cree miles de tareas de red.
 MAX_AUDIT_PORTS = 1024
@@ -49,13 +50,15 @@ def escanear_puerto(ip: str, puerto: int, timeout: float = 0.5) -> dict | None:
 def _normalizar_puertos(rango_puertos) -> list[int]:
     """Filtra puertos TCP válidos, únicos y acotados para una auditoría."""
     try:
-        candidatos = list(rango_puertos)
+        candidatos = iter(rango_puertos)
     except TypeError:
         return []
 
     puertos = []
     vistos = set()
-    for candidato in candidatos:
+    # Limitar también los elementos examinados evita materializar entradas
+    # enormes o consumir indefinidamente iteradores suministrados por el usuario.
+    for candidato in islice(candidatos, MAX_AUDIT_PORTS):
         if isinstance(candidato, bool):
             continue
         try:
@@ -66,8 +69,6 @@ def _normalizar_puertos(rango_puertos) -> list[int]:
             continue
         vistos.add(puerto)
         puertos.append(puerto)
-        if len(puertos) >= MAX_AUDIT_PORTS:
-            break
     return puertos
 
 

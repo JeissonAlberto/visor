@@ -21,6 +21,17 @@ class AuditExceptionsTests(unittest.TestCase):
             self.assertEqual(findings[0].kind, "bare_except")
             self.assertEqual(findings[1].exception, "Exception")
 
+    def test_reads_python_source_using_declared_encoding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "latin1.py").write_bytes(
+                b"# coding: latin-1\nlabel = 'caf\xe9'\ntry:\n    work()\nexcept Exception:\n    pass\n"
+            )
+            findings = scan(root, set())
+            self.assertEqual(len(findings), 1)
+            self.assertEqual(findings[0].kind, "broad_except")
+            self.assertEqual(findings[0].source, "except Exception:")
+
     def test_reports_syntax_errors_instead_of_silently_ignoring_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -31,14 +42,14 @@ class AuditExceptionsTests(unittest.TestCase):
             self.assertEqual(findings[0].exception, "SyntaxError")
             self.assertEqual(findings[0].line, 1)
 
-    def test_reports_unreadable_encoding_instead_of_silently_ignoring_file(self):
+    def test_reports_invalid_source_encoding_instead_of_silently_ignoring_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / "binary.py").write_bytes(bytes((255, 254)))
             findings = scan(root, set())
             self.assertEqual(len(findings), 1)
             self.assertEqual(findings[0].kind, "scan_error")
-            self.assertEqual(findings[0].exception, "UnicodeDecodeError")
+            self.assertEqual(findings[0].exception, "SyntaxError")
 
     def test_reports_directory_walk_errors(self):
         with tempfile.TemporaryDirectory() as directory:

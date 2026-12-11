@@ -18,6 +18,7 @@ import ast
 import json
 import os
 import sys
+import tokenize
 from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -69,15 +70,16 @@ def _recommendation(kind: str, exception: str) -> str:
 
 def scan_file(path: Path, root: Path) -> list[Finding]:
     try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
+        with tokenize.open(path) as source_file:
+            text = source_file.read()
+    except (OSError, SyntaxError, UnicodeDecodeError) as exc:
         return [Finding(
             file=str(path.relative_to(root)),
             line=0,
             column=0,
             kind="scan_error",
             exception=type(exc).__name__,
-            source="No se pudo leer el archivo como texto UTF-8.",
+            source="No se pudo leer el archivo con la codificación declarada o predeterminada de Python.",
             recommendation="Verificar permisos, contenido y codificación antes de considerar completa la auditoría.",
         )]
     try:

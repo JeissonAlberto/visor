@@ -270,7 +270,7 @@ def monitoreo_continuo(intervalo: int = 60, callback=None):
 
     while True:
         ciclo += 1
-        t_inicio = time.time()
+        t_inicio = time.monotonic()
         ahora = datetime.now().strftime("%H:%M:%S")
         separador(f"Ciclo {ciclo} — {ahora}")
 
@@ -354,7 +354,7 @@ def monitoreo_continuo(intervalo: int = 60, callback=None):
             print("  " + warn(f"Servicios web: error ({type(exc).__name__}; detalle omitido)"))
 
         # ── 3. Resumen y espera ────────────────────────────────────
-        t_total = round(time.time() - t_inicio, 1)
+        t_total = round(time.monotonic() - t_inicio, 1)
         print(f"\n  {dim(f'Escaneo completado en {t_total}s')}")
         
         if callback:

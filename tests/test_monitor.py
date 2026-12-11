@@ -75,6 +75,19 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(results[0]["estado"], "UP")
         self.assertEqual(results[0]["latencia"], 0.0)
 
+    def test_continuous_monitor_duration_uses_monotonic_clock(self):
+        output = io.StringIO()
+        with patch("core.monitor.DISPOSITIVOS", [{"ip": "192.0.2.1"}]), patch(
+            "core.monitor.escanear_dispositivos", return_value=[]
+        ), patch(
+            "core.web_service.escanear_por_categorias", return_value={}
+        ), patch("time.monotonic", side_effect=[10.0, 12.4]), patch(
+            "time.time", side_effect=AssertionError("wall clock used for duration")
+        ), patch("time.sleep", side_effect=KeyboardInterrupt), contextlib.redirect_stdout(output):
+            monitoreo_continuo(intervalo=1)
+
+        self.assertIn("Escaneo completado en 2.4s", output.getvalue())
+
     def test_web_monitor_error_does_not_print_exception_details(self):
         output = io.StringIO()
         with (

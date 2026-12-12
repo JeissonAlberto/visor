@@ -7,7 +7,7 @@ from core.mikrotik_agent import _ssh_cmd, ping_mikrotik
 
 class MikrotikAgentTests(unittest.TestCase):
     @patch("core.mikrotik_agent.subprocess.run")
-    def test_ssh_accepts_new_host_keys_but_checks_known_changes(self, run):
+    def test_ssh_requires_prior_host_trust_without_prompting(self, run):
         run.return_value.stdout = "router\n"
         run.return_value.returncode = 0
 
@@ -15,9 +15,16 @@ class MikrotikAgentTests(unittest.TestCase):
 
         self.assertEqual(result, "router")
         command = run.call_args.args[0]
-        self.assertIn("StrictHostKeyChecking=accept-new", command)
+        self.assertIn("StrictHostKeyChecking=yes", command)
+        self.assertIn("BatchMode=yes", command)
         self.assertNotIn("StrictHostKeyChecking=no", command)
         self.assertEqual(run.call_args.kwargs["timeout"], 9)
+
+    @patch("core.mikrotik_agent.subprocess.run")
+    def test_invalid_destination_is_rejected_locally(self, run):
+        for host, user in (("", "monitor"), ("router / sede", "monitor"), ("router.local", "nombre largo")):
+            self.assertEqual(_ssh_cmd(host, user, "", ":put identity"), "ERROR: SSH destination invalid")
+        run.assert_not_called()
 
     @patch("core.mikrotik_agent.subprocess.run")
     def test_ssh_nonzero_exit_is_reported_without_returning_partial_output(self, run):

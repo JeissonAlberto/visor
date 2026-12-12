@@ -75,6 +75,20 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(results[0]["estado"], "UP")
         self.assertEqual(results[0]["latencia"], 0.0)
 
+    def test_continuous_monitor_displays_zero_latency(self):
+        output = io.StringIO()
+        with patch("core.monitor.DISPOSITIVOS", [{"ip": "192.0.2.1"}]), patch(
+            "core.monitor.escanear_dispositivos", return_value=[{
+                "nombre": "Gateway", "ip": "192.0.2.1", "online": True,
+                "estado": "UP", "latencia": 0.0,
+            }]
+        ), patch("core.web_service.escanear_por_categorias", return_value={}), patch(
+            "time.sleep", side_effect=KeyboardInterrupt
+        ), contextlib.redirect_stdout(output):
+            monitoreo_continuo(intervalo=1)
+
+        self.assertIn("0.0ms", output.getvalue())
+
     def test_continuous_monitor_duration_uses_monotonic_clock(self):
         output = io.StringIO()
         with patch("core.monitor.DISPOSITIVOS", [{"ip": "192.0.2.1"}]), patch(

@@ -292,7 +292,7 @@ def monitoreo_continuo(intervalo: int = 60, callback=None):
             if estado == "UP":
                 # En modo dashboard solo mostramos detalles si el usuario quiere o si cambió de estado
                 # pero para Jeisson, mostramos una lista compacta
-                lat_s = f"{r['latencia']}ms" if r["latencia"] else "—"
+                lat_s = f"{r['latencia']}ms" if r["latencia"] is not None else "—"
                 print(f"    {ok('●')} {nombre:<20} {r['ip']:<15} {dim(lat_s)}")
                 
                 if anterior == "DOWN":

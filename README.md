@@ -189,6 +189,13 @@ certificado que incluya esa IP. La variable histórica
 `VISOR_PROXMOX_INSECURE_TLS` ya no desactiva la verificación. Si el certificado
 no es válido, corrígelo o configura la CA interna antes de volver a conectar.
 
+### Identidad SSH de MikroTik
+
+Visor exige una clave de host conocida y autenticación no interactiva. Registra
+primero la clave en `known_hosts` tras verificar la huella por un canal confiable.
+Usa una cuenta de monitoreo de solo lectura. Las claves nuevas o cambiadas no se
+aceptan automáticamente.
+
 ### Vigilancia pública continua
 
 El modo `visor --watch` comprueba la disponibilidad HTTP de los servicios incluidos en

@@ -10,12 +10,16 @@ import re
 from datetime import datetime
 
 def _ssh_cmd(host: str, user: str, password: str, command: str, timeout: int = 5) -> str:
-    """Ejecuta un comando RouterOS vía SSH y retorna la salida."""
+    """Consulta RouterOS sin aceptar claves de host nuevas ni abrir prompts."""
+    if (
+        not isinstance(host, str) or not re.fullmatch(r"[A-Za-z0-9:][A-Za-z0-9_.:%-]{0,252}", host)
+        or not isinstance(user, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}", user)
+    ):
+        return "ERROR: SSH destination invalid"
     try:
         resultado = subprocess.run(
-            # Accept a new key once, but reject unexpected changes to a known key.
-            ["ssh", "-o", "StrictHostKeyChecking=accept-new", "-o", f"ConnectTimeout={timeout}",
-             f"{user}@{host}", command],
+            ["ssh", "-o", "StrictHostKeyChecking=yes", "-o", "BatchMode=yes",
+             "-o", f"ConnectTimeout={timeout}", f"{user}@{host}", command],
             capture_output=True, text=True, timeout=timeout + 2
         )
         if resultado.returncode != 0:

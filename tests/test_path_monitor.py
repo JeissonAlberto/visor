@@ -77,6 +77,30 @@ class PathMonitorTests(unittest.TestCase):
             self.assertIn("error", csv_lines[0])
             self.assertIn("ping no disponible", csv_lines[1])
 
+    def test_report_writer_adds_header_to_existing_empty_csv_once(self):
+        topology = {
+            "ts": "2026-12-13T15:24:00",
+            "nodos": [],
+            "conexiones": [],
+            "trazas": [],
+            "resumen": {},
+            "monitorizacion": {
+                "objetivo": "192.0.2.1",
+                "saltos": [{"host": "192.0.2.1", "perdida_pct": 0, "alcanzable": True}],
+            },
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            report_dir = Path(directory)
+            (report_dir / "topology_watch_history.csv").touch()
+
+            paths = write_live_reports(topology, report_dir)
+            write_live_reports(topology, report_dir)
+
+            lines = Path(paths["csv"]).read_text(encoding="utf-8").splitlines()
+            self.assertEqual(lines[0], "ts,objetivo,host,perdida_pct,promedio_ms,alcanzable,error")
+            self.assertEqual(len(lines), 3)  # una cabecera y una fila por muestra
+            self.assertEqual(sum(line.startswith("ts,") for line in lines), 1)
+
     def test_report_writer_ignores_malformed_optional_metrics(self):
         topology = {
             "ts": "2026-08-06T16:00:00",

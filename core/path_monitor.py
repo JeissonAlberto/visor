@@ -234,10 +234,11 @@ def write_live_reports(topology: dict, report_dir: Path | None = None) -> dict:
         handle.write(json.dumps(topology, ensure_ascii=False) + "\n")
         _flush_and_sync(handle)
     csv_exists = paths["csv"].exists()
+    csv_needs_header = not csv_exists or paths["csv"].stat().st_size == 0
     csv_fields = _csv_fields_for(paths["csv"])
     with paths["csv"].open("a", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=csv_fields)
-        if not csv_exists:
+        if csv_needs_header:
             writer.writeheader()
         monitor, metrics = _validated_monitor_metrics(topology)
         for metric in metrics:

@@ -66,10 +66,19 @@ def _guardar_reporte(contenido: str, tipo: str = "NOC") -> str:
         reports_dir = os.path.join(os.path.dirname(__file__), "..", "reports")
         os.makedirs(reports_dir, exist_ok=True)
         ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = os.path.join(reports_dir, f"reporte_{tipo}_{ts}.txt")
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write(contenido)
-        return filename
+        base = os.path.join(reports_dir, f"reporte_{tipo}_{ts}")
+        # Varias misiones pueden terminar en el mismo segundo; crea cada
+        # reporte de forma exclusiva para no sobrescribir evidencia previa.
+        for suffix in range(1000):
+            extra = "" if suffix == 0 else f"_{suffix:03d}"
+            filename = f"{base}{extra}.txt"
+            try:
+                with open(filename, "x", encoding="utf-8") as f:
+                    f.write(contenido)
+            except FileExistsError:
+                continue
+            return filename
+        return "No guardado: demasiados reportes con la misma marca de tiempo"
     except OSError as e:
         # Los mensajes del sistema pueden revelar rutas locales u otros datos.
         return f"No guardado: {type(e).__name__} (detalle omitido)"

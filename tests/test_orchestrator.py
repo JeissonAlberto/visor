@@ -1,5 +1,7 @@
 import contextlib
 import io
+import os
+import tempfile
 import unittest
 from concurrent.futures import Future
 from unittest.mock import patch
@@ -42,6 +44,31 @@ class SaveReportTests(unittest.TestCase):
 
         self.assertEqual(result, "No guardado: PermissionError (detalle omitido)")
         self.assertNotIn("do-not-leak", result)
+
+    def test_same_second_report_collision_preserves_existing_report(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            module_dir = os.path.join(temp_dir, "repo", "core")
+            reports_dir = os.path.join(temp_dir, "repo", "reports")
+            os.makedirs(module_dir)
+            os.makedirs(reports_dir)
+            existing = os.path.join(reports_dir, "reporte_NOC_20261213_090000.txt")
+            with open(existing, "w", encoding="utf-8") as report:
+                report.write("reporte anterior")
+
+            with patch("core.orchestrator.os.path.dirname", return_value=module_dir), patch(
+                "core.orchestrator.datetime"
+            ) as clock:
+                clock.now.return_value.strftime.return_value = "20261213_090000"
+                saved = _guardar_reporte("reporte nuevo")
+
+            with open(existing, encoding="utf-8") as report:
+                self.assertEqual(report.read(), "reporte anterior")
+            self.assertEqual(
+                os.path.normpath(saved),
+                os.path.join(reports_dir, "reporte_NOC_20261213_090000_001.txt"),
+            )
+            with open(saved, encoding="utf-8") as report:
+                self.assertEqual(report.read(), "reporte nuevo")
 
 
 class OrchestratorInfraTests(unittest.TestCase):

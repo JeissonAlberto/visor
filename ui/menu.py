@@ -43,7 +43,7 @@ def menu_principal():
         print(f"  {resaltar('4.')} 📶  Test de calidad de internet")
         print(f"  {resaltar('5.')} 🗺️   Escanear rango IP")
         print(f"  {resaltar('6.')} 📋  Ver último reporte")
-        print(f"  {resaltar('7.')} 🔌  Info de interfaces de red")
+        print(f"  {resaltar('7.')} 🔌  Interfaces y DNS locales")
         print(f"  {resaltar('8.')} 🌍  Geolocalizar IP pública")
         print(f"  {resaltar('9.')} 🛡️   Auditoría de Seguridad (Metatron)")
         print(f"  {resaltar('A.')} 🔫  Arsenal de Comandos (Quick Support)")
@@ -54,7 +54,8 @@ def menu_principal():
         print(f"  {resaltar('I.')} 🖥️  Infraestructura L3 (MikroTik/Proxmox)")
         print(f"  {resaltar('L.')} 🌐  LAN Vision — Descubrimiento de Red")
         print(f"  {resaltar('O.')} 🕹️  Orchestrator (Misión Auto-Pilot)")
-        print(f"  {resaltar('T.')} 🗺️  Topología verificada (LAN + ruta L3)")
+        print(f"  {resaltar('T.')} 🗺️  Topología LAN y ruta de salida a Internet")
+        print(f"  {resaltar('W.')} 📡  Aircrack-ng (información y disponibilidad)")
         print(f"  {resaltar('V.')} 🌐  Test IPv6 en el navegador (externo)")
         print(f"  {resaltar('P.')} 🛡️  Consultar reputación IP (AbuseIPDB)")
         print(f"  {resaltar('0.')} ❌  Salir")
@@ -80,6 +81,7 @@ def menu_principal():
         elif opcion.upper() == "L": _menu_lan_vision()
         elif opcion.upper() == "O": _menu_orchestrator()
         elif opcion.upper() == "T": _menu_topology()
+        elif opcion.upper() == "W": _menu_aircrack()
         elif opcion.upper() == "P":
             print("  La IP consultada se envía a AbuseIPDB; solo lectura.")
             ip = input("  IP pública (vacío para cancelar): ").strip()
@@ -460,6 +462,11 @@ def _info_interfaces():
     except (OSError, subprocess.SubprocessError, AttributeError, UnicodeError) as e:
         print(f"  {warn('No se pudo obtener info de interfaces: ' + str(e))}")
 
+    from core.local_dns import local_dns
+    print(f"\n  {resaltar('DNS locales observados:')}")
+    for source, addresses in local_dns():
+        print(f"    {source}: {', '.join(addresses) if addresses else 'no disponible'}")
+    print("    Los DNS configurados pueden diferir del DNS efectivo; VPN y DNS privado pueden cambiarlo.")
     input(f"\n  {dim('Enter para continuar...')}")
 
 
@@ -802,11 +809,27 @@ def _menu_medusa_shield():
     input(f"  {dim('Enter para continuar...')}")
 
 
+def _menu_aircrack():
+    """Información local: no instala, captura, cambia interfaces ni ejecuta ataques."""
+    import shutil
+    separador("Aircrack-ng — información y disponibilidad")
+    print("  Suite para auditorías autorizadas de seguridad Wi-Fi.")
+    print("  Puede analizar tráfico y comprobar claves; algunas acciones son intrusivas.")
+    path = shutil.which("aircrack-ng")
+    print("  Estado: " + ("ejecutable encontrado en " + path if path else "no encontrado en PATH"))
+    print("  Visor no instala ni ejecuta Aircrack-ng, captura tráfico o altera interfaces.")
+    print("  Android/Termux puede requerir hardware, controladores y permisos compatibles.")
+    input(f"\n  {dim('Enter para continuar...')}")
+
+
 def _menu_topology():
     from core.topology import build_topology, render_topology_text, save_topology_reports
 
     separador("TOPOLOGIA VERIFICADA — LAN + RUTA L3")
-    print(f"  {dim('La herramienta conserva solo conexiones respaldadas por ARP, ICMP, ruta o traceroute.')}\n")
+    print("  Salida: equipo local → gateway → saltos observados → destino.")
+    print("  ARP e ICMP pueden generar tráfico; solo audita redes autorizadas.")
+    print("  Los saltos que no responden quedan desconocidos, no son enlaces físicos.")
+    print("  En Android algunas funciones pueden estar limitadas por permisos.\n")
     target = input(f"  {info('Destino para trazar (Enter = 8.8.8.8):')} ").strip() or "8.8.8.8"
     print(f"\n  {naranja('Descubriendo equipos y verificando conexiones...')}\n")
     topology = build_topology(trace_targets=[target])

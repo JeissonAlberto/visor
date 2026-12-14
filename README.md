@@ -304,3 +304,9 @@ Ejecuta `visor --ipv6` o elige **V** en el menú para abrir `https://test-ipv6.c
 ### Reputación IP con AbuseIPDB (opcional)
 
 Consulta manual y de solo lectura, desde el menú **P** o con `visor --abuseip 8.8.8.8`. Requiere configurar en el entorno local `VISOR_ABUSEIPDB_API_KEY`, obtenida desde https://www.abuseipdb.com/account/api. No la incluyas en Git, argumentos, capturas ni reportes; configúrala de forma temporal y segura en tu entorno. La consulta envía la IP pública elegida a AbuseIPDB por HTTPS, usa el endpoint oficial `check` con una ventana de 90 días y no envía IPs privadas. Sin clave no hace consultas. No reporta ni bloquea IPs, no se ejecuta automáticamente y no guarda resultados. La puntuación es un indicador externo, no prueba concluyente; 0 no garantiza seguridad. El servicio limita las consultas según el plan. Si aparece HTTP 429, espera la renovación de la cuota.
+
+### DNS, topología y Aircrack-ng
+
+- Menú **7 — Interfaces y DNS locales**: muestra fuentes DNS observables del sistema, no garantiza cuál está activo. En Termux las propiedades pueden estar vacías y no reflejar DNS privado o VPN. En Linux un localhost en resolv.conf puede ser un proxy.
+- Menú **T — Topología LAN y ruta de salida**: descubre la LAN y traza hacia el destino indicado (por defecto 8.8.8.8); puede generar tráfico y debe usarse únicamente en redes autorizadas. Los saltos sin respuesta no prueban caída y las rutas L3 no identifican cableado físico. Android puede restringir funciones.
+- Menú **W — Aircrack-ng**: información y detección del ejecutable en PATH; no instala ni ejecuta la suite, no captura tráfico ni modifica interfaces. El uso de la suite requiere autorización y hardware/controladores/permisos compatibles, especialmente en Android.

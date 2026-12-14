@@ -1,8 +1,11 @@
 """Observación de DNS configurados, sin consultas externas ni cambios de red."""
 import ipaddress
+import json
 import os
 from pathlib import Path
 import platform
+import re
+import shutil
 import subprocess
 
 
@@ -27,10 +30,50 @@ def _addresses(text):
     return found
 
 
+def is_termux():
+    return bool(os.environ.get("TERMUX_VERSION") or os.environ.get("PREFIX", "").startswith("/data/data/com.termux/"))
+
+
+def termux_wifi_connection():
+    """Obtiene campos permitidos de la conexión Wi-Fi actual vía Termux:API.
+
+    No inicia un escaneo; los datos quedan en pantalla y nunca se envían a terceros.
+    """
+    if not is_termux():
+        return ""
+    if not shutil.which("termux-wifi-connectioninfo"):
+        return "Termux:API no disponible (requiere la app Termux:API y el paquete termux-api)."
+    output = _run(["termux-wifi-connectioninfo"])
+    try:
+        info = json.loads(output)
+    except (TypeError, ValueError):
+        return "No se pudo leer la información Wi-Fi; revisa permisos de Termux:API."
+    if not isinstance(info, dict) or not info:
+        return "No hay información de conexión Wi-Fi disponible."
+
+    labels = {
+        "ssid": "SSID",
+        "bssid": "BSSID",
+        "ip": "IP Wi-Fi",
+        "rssi": "Señal (dBm)",
+        "link_speed_mbps": "Velocidad de enlace (Mbps)",
+        "frequency_mhz": "Frecuencia (MHz)",
+        "supplicant_state": "Estado Wi-Fi",
+    }
+    lines = []
+    for key, label in labels.items():
+        value = info.get(key)
+        if isinstance(value, (str, int, float)) and not isinstance(value, bool):
+            value = re.sub(r"[\x00-\x1f\x7f]", "", str(value)).strip()[:128]
+            if value and value.lower() not in {"<unknown ssid>", "unknown"}:
+                lines.append(f"{label}: {value}")
+    return "\n".join(lines) if lines else "La API respondió, pero no entregó campos Wi-Fi visibles."
+
+
 def local_dns():
     """Devuelve fuentes observables; no garantiza que sean el resolvedor efectivo."""
     system = platform.system().lower()
-    if os.environ.get("TERMUX_VERSION") or os.environ.get("PREFIX", "").startswith("/data/data/com.termux/"):
+    if is_termux():
         values = []
         for key in ("net.dns1", "net.dns2", "net.dns3", "net.dns4"):
             values.extend(_addresses(_run(["getprop", key])))

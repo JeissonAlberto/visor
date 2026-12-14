@@ -3,7 +3,8 @@ from unittest.mock import patch
 from io import StringIO
 from contextlib import redirect_stdout
 
-from core.local_dns import _addresses, local_dns
+from core.local_dns import _addresses, local_dns, termux_wifi_connection
+import core.local_dns
 from ui.menu import _menu_aircrack
 
 
@@ -31,6 +32,23 @@ class LocalDNSTests(unittest.TestCase):
     @patch.dict("core.local_dns.os.environ", {}, clear=True)
     def test_linux_stub_and_comment(self, system, read, run):
         self.assertEqual(local_dns()[0][1], ["127.0.0.53"])
+
+    @patch("core.local_dns._run", return_value='{"ssid":"Lab","bssid":"aa:bb:cc:dd:ee:ff","ip":"192.0.2.8","rssi":-42,"secret":"ignored"}')
+    @patch("core.local_dns.shutil.which", return_value="/data/data/com.termux/files/usr/bin/termux-wifi-connectioninfo")
+    @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
+    def test_termux_wifi_connection_uses_api_and_filters_fields(self, _which, _run):
+        result = termux_wifi_connection()
+        self.assertIn("SSID: Lab", result)
+        self.assertIn("BSSID: aa:bb:cc:dd:ee:ff", result)
+        self.assertIn("IP Wi-Fi: 192.0.2.8", result)
+        self.assertIn("Señal (dBm): -42", result)
+        self.assertNotIn("secret", result)
+        _run.assert_called_once_with(["termux-wifi-connectioninfo"])
+
+    @patch("core.local_dns.shutil.which", return_value=None)
+    @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
+    def test_termux_wifi_connection_explains_missing_api(self, _which):
+        self.assertIn("Termux:API no disponible", termux_wifi_connection())
 
     @patch("builtins.input", return_value="")
     @patch("shutil.which", return_value=None)

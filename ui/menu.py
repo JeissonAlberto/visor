@@ -462,7 +462,10 @@ def _info_interfaces():
     except (OSError, subprocess.SubprocessError, AttributeError, UnicodeError) as e:
         print(f"  {warn('No se pudo obtener info de interfaces: ' + str(e))}")
 
-    from core.local_dns import local_dns
+    from core.local_dns import is_termux, local_dns, termux_wifi_connection
+    if is_termux():
+        print(f"\n  {resaltar('Conexión Wi-Fi (Termux:API):')}")
+        print("    " + termux_wifi_connection().replace("\n", "\n    "))
     print(f"\n  {resaltar('DNS locales observados:')}")
     for source, addresses in local_dns():
         print(f"    {source}: {', '.join(addresses) if addresses else 'no disponible'}")

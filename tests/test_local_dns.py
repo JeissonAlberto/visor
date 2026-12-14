@@ -45,6 +45,12 @@ class LocalDNSTests(unittest.TestCase):
         self.assertNotIn("secret", result)
         _run.assert_called_once_with(["termux-wifi-connectioninfo"])
 
+    @patch("core.local_dns._run", return_value="")
+    @patch("core.local_dns.shutil.which", return_value="/usr/bin/termux-wifi-connectioninfo")
+    @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
+    def test_termux_wifi_connection_reports_empty_api_response(self, _which, _run):
+        self.assertIn("no devolvió información Wi-Fi válida", termux_wifi_connection())
+
     @patch("core.local_dns.shutil.which", return_value=None)
     @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
     def test_termux_wifi_connection_explains_missing_api(self, _which):

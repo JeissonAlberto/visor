@@ -47,7 +47,7 @@ def termux_wifi_connection():
     try:
         info = json.loads(output)
     except (TypeError, ValueError):
-        return "No se pudo leer la información Wi-Fi; revisa permisos de Termux:API."
+        return "Termux:API no devolvió información Wi-Fi válida; puede tardar o estar limitada por permisos/conexión."
     if not isinstance(info, dict) or not info:
         return "No hay información de conexión Wi-Fi disponible."
 

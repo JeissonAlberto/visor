@@ -33,7 +33,7 @@ class LocalDNSTests(unittest.TestCase):
     def test_linux_stub_and_comment(self, system, read, run):
         self.assertEqual(local_dns()[0][1], ["127.0.0.53"])
 
-    @patch("core.local_dns._run", return_value='{"ssid":"Lab","bssid":"aa:bb:cc:dd:ee:ff","ip":"192.0.2.8","rssi":-42,"secret":"ignored"}')
+    @patch("core.local_dns.subprocess.run", return_value=type("Result", (), {"stdout": '{"ssid":"Lab","bssid":"aa:bb:cc:dd:ee:ff","ip":"192.0.2.8","rssi":-42,"secret":"ignored"}', "returncode": 0})())
     @patch("core.local_dns.shutil.which", return_value="/data/data/com.termux/files/usr/bin/termux-wifi-connectioninfo")
     @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
     def test_termux_wifi_connection_uses_api_and_filters_fields(self, _which, _run):
@@ -43,9 +43,18 @@ class LocalDNSTests(unittest.TestCase):
         self.assertIn("IP Wi-Fi: 192.0.2.8", result)
         self.assertIn("Señal (dBm): -42", result)
         self.assertNotIn("secret", result)
-        _run.assert_called_once_with(["termux-wifi-connectioninfo"])
+        _run.assert_called_once_with(
+            ["termux-wifi-connectioninfo"], capture_output=True, text=True,
+            timeout=4, check=False,
+        )
 
-    @patch("core.local_dns._run", return_value="")
+    @patch("core.local_dns.subprocess.run", side_effect=__import__("subprocess").TimeoutExpired("termux-wifi-connectioninfo", 4))
+    @patch("core.local_dns.shutil.which", return_value="/usr/bin/termux-wifi-connectioninfo")
+    @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
+    def test_termux_wifi_connection_reports_timeout(self, _which, _run):
+        self.assertIn("superó el límite de 4 segundos", termux_wifi_connection())
+
+    @patch("core.local_dns.subprocess.run", return_value=type("Result", (), {"stdout": "", "returncode": 0})())
     @patch("core.local_dns.shutil.which", return_value="/usr/bin/termux-wifi-connectioninfo")
     @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
     def test_termux_wifi_connection_reports_empty_api_response(self, _which, _run):

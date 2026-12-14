@@ -43,11 +43,21 @@ def termux_wifi_connection():
         return ""
     if not shutil.which("termux-wifi-connectioninfo"):
         return "Termux:API no disponible (requiere la app Termux:API y el paquete termux-api)."
-    output = _run(["termux-wifi-connectioninfo"])
     try:
-        info = json.loads(output)
+        result = subprocess.run(
+            ["termux-wifi-connectioninfo"], capture_output=True, text=True,
+            timeout=4, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return "La consulta de Termux:API superó el límite de 4 segundos; no se obtuvo información Wi-Fi."
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return "No se pudo ejecutar Termux:API para obtener información Wi-Fi."
+    if result.returncode != 0:
+        return "Termux:API no pudo obtener información Wi-Fi; revisa su disponibilidad y permisos."
+    try:
+        info = json.loads(result.stdout)
     except (TypeError, ValueError):
-        return "Termux:API no devolvió información Wi-Fi válida; puede tardar o estar limitada por permisos/conexión."
+        return "Termux:API no devolvió información Wi-Fi válida; puede estar limitada por permisos/conexión."
     if not isinstance(info, dict) or not info:
         return "No hay información de conexión Wi-Fi disponible."
 

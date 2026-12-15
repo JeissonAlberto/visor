@@ -42,7 +42,7 @@ class MedusaShieldTests(unittest.TestCase):
             with patch.object(medusa_shield.os, "walk", side_effect=failing_walk):
                 findings = scan_for_secrets(directory)
 
-        self.assertEqual(findings, [{"file": "restricted", "type": "SCAN_ERROR", "line": 0}])
+        self.assertEqual(findings, [{"file": "<directorio>", "type": "SCAN_ERROR", "line": 0}])
         self.assertNotIn(str(directory), repr(findings))
 
 

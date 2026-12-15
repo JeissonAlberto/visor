@@ -22,7 +22,7 @@ def scan_for_secrets(directory):
         # os.walk omite los errores de recorrido si no se proporciona onerror.
         # Informa que el análisis quedó incompleto sin divulgar rutas locales.
         findings.append({
-            "file": os.path.basename(exc.filename) if exc.filename else "<directorio>",
+            "file": "<directorio>",
             "type": "SCAN_ERROR",
             "line": 0,
         })

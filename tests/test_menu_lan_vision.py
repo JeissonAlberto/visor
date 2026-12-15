@@ -43,6 +43,28 @@ class LanVisionMenuTests(unittest.TestCase):
             ["ip", "route"], capture_output=True, text=True, timeout=5
         )
 
+    def test_map_never_invents_internet_or_switch_links(self):
+        hosts = [
+            {"ip": "192.168.100.101", "tipo": "Host", "mac": "", "vendor": "Desconocido"},
+            {"ip": "192.168.100.117", "tipo": "RouterOS", "mac": "", "vendor": "Desconocido"},
+        ]
+        output = io.StringIO()
+        with (
+            patch("core.lan_vision.discover_lan", return_value=hosts),
+            patch("platform.system", return_value="Linux"),
+            patch("subprocess.run", return_value=SimpleNamespace(stdout="default via 192.168.100.1 dev wlan0")),
+            patch("builtins.input"),
+            patch("sys.stdout", new=output),
+        ):
+            _mapa_visual()
+        shown = output.getvalue()
+        self.assertIn("192.168.100.1", shown)
+        self.assertIn("no implica respuesta del gateway", shown)
+        self.assertIn("Internet: no verificado", shown)
+        self.assertIn("Enlaces físicos", shown)
+        self.assertNotIn("[INTERNET]", shown)
+        self.assertNotIn("[SWITCH/LAN]", shown)
+
 
 if __name__ == "__main__":
     unittest.main()

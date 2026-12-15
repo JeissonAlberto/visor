@@ -266,59 +266,46 @@ def _threat_hunting_red():
 
 
 def _mapa_visual():
-    """Genera un mapa ASCII de la red."""
+    """Resume hosts descubiertos y separa datos observados de inferencias."""
     from core.lan_vision import discover_lan
 
     rango = _detectar_rango()
-    print(f"\n  {info('Generando mapa de red...')}\n")
+    print(f"\n  {info(f'Levantando evidencias de la red {rango}...')}\n")
     resultados = discover_lan(rango=rango, scan_ports=False)
 
-    if not resultados:
-        print(f"  {warn('No se encontraron hosts.')}")
-        input(f"  {dim('Enter para continuar...')}")
-        return
-
-    # Detectar gateway
     gw_ip = None
+    fuente_gateway = "no detectado"
     try:
         import subprocess, re, platform
         sistema = platform.system().lower()
         if sistema == "windows":
-            r = subprocess.run(["ipconfig"], capture_output=True, text=True, timeout=5)
-            m = re.search(r"(?:Puerta de enlace|Default Gateway)[^\d]+([\d.]+)", r.stdout, re.IGNORECASE)
+            result = subprocess.run(["ipconfig", "/all"], capture_output=True, text=True, timeout=5)
+            match = re.search(r"(?:Puerta de enlace|Default Gateway)[^\d]+([\d.]+)", result.stdout, re.IGNORECASE)
         else:
-            r = subprocess.run(["ip", "route"], capture_output=True, text=True, timeout=5)
-            m = re.search(r"default via ([\d.]+)", r.stdout)
-        gw_ip = m.group(1) if m else None
+            result = subprocess.run(["ip", "route"], capture_output=True, text=True, timeout=5)
+            match = re.search(r"default via ([\d.]+)", result.stdout)
+        gw_ip = match.group(1) if match else None
+        if gw_ip:
+            fuente_gateway = "ruta predeterminada del sistema; no implica respuesta del gateway"
     except (OSError, subprocess.SubprocessError, AttributeError, TypeError, ValueError):
-        pass
+        fuente_gateway = "no se pudo consultar la ruta predeterminada"
 
-    separador("🗺️  MAPA DE RED LOCAL")
-    print()
-    print(f"         [INTERNET]")
-    print(f"              │")
-    gw_label = f"[GATEWAY: {gw_ip}]" if gw_ip else "[GATEWAY]"
-    print(f"         {gw_label}")
-    print(f"              │")
-    print(f"         [SWITCH/LAN]")
-    print(f"         {'─' * 40}")
-
-    cols = 0
-    for host in resultados:
-        if host["ip"] == gw_ip:
-            continue
-        emoji = host["tipo"].split()[0] if host["tipo"] else "💻"
-        label = f"{emoji} {host['ip']}"
-        if cols == 0:
-            print(f"         ", end="")
-        print(f"│ {label:<22}", end="")
-        cols += 1
-        if cols == 3:
-            print()
-            cols = 0
-    if cols > 0:
-        print()
-
-    print(f"\n  {ok(f'Total: {len(resultados)} nodos mapeados')}")
+    separador("MAPA DE EVIDENCIAS LAN — NO ES UN MAPA FÍSICO")
+    print(f"  Rango explorado: {rango}")
+    print(f"  Gateway: {gw_ip or 'desconocido'} ({fuente_gateway})")
+    print(f"  Internet: no verificado por esta vista; usa T para observar la ruta L3.")
+    print(f"  Enlaces físicos entre los equipos: no inferidos a partir de un escaneo de hosts.\n")
+    if not resultados:
+        print(f"  {warn('No se encontraron hosts que respondieran al método de descubrimiento.')}")
+    else:
+        ordenados = sorted(resultados, key=lambda host: _ip_sort_key(host.get("ip", "")))
+        print("  EQUIPOS QUE RESPONDIERON")
+        for host in ordenados:
+            ip = host.get("ip") or "IP desconocida"
+            tipo = host.get("tipo") or "Host"
+            mac = host.get("mac") or "MAC no observada"
+            vendor = host.get("vendor") or "Fabricante desconocido"
+            print(f"    • {ip} — {tipo} — {vendor} — {mac}")
+        print(f"\n  Total: {len(ordenados)} hosts respondieron; esto no identifica cableado ni switches.")
     separador()
     input(f"  {dim('Enter para continuar...')}")

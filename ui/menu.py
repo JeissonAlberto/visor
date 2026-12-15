@@ -191,7 +191,8 @@ def _menu_web():
 
     separador("Verificar servicios web")
     print(f"\n  {info('Verificando DNS, redes sociales, IAs y tus servicios...')}")
-    print(f"  {dim('Puede tardar 15-30 segundos')}\n")
+    print(f"  {dim('Puede tardar 15-30 segundos')}")
+    print(f"  {dim('En DNS y Red se verifica acceso web a proveedores, no las IP DNS configuradas. Usa opción 7 para DNS locales.')}\n")
 
     categorias = escanear_por_categorias()
 
@@ -777,9 +778,21 @@ def _menu_guardian_ai():
         
         print(f"  {titulo('HOJA DE RUTA DE SEGURIDAD')}")
         for item in plan:
-            print(f"\n  {resaltar('●')} {item['vector']} ({fallo(item['risk'])})")
-            print(f"    {naranja('Acción:')} {item['remediation']}")
-            print(f"    {info('Arsenal recomendado:')} {', '.join(item['suggested_tools'])}")
+            servicio = item.get("servicio") or item.get("vector") or "Hallazgo sin nombre"
+            riesgo = item.get("riesgo") or item.get("risk") or "NO CLASIFICADO"
+            puerto = item.get("puerto", item.get("port"))
+            etiqueta = f"Puerto {puerto} · " if puerto is not None else ""
+            remediacion = item.get("remediacion", item.get("remediation", []))
+            comandos = item.get("comandos", item.get("suggested_tools", []))
+            if isinstance(remediacion, str):
+                remediacion = [remediacion]
+            if isinstance(comandos, str):
+                comandos = [comandos]
+            print(f"\n  {resaltar('●')} {etiqueta}{servicio} ({fallo(str(riesgo))})")
+            print(f"    {naranja('Descripción:')} {item.get('descripcion') or item.get('description') or 'Sin descripción'}")
+            print(f"    {naranja('Acción:')} {'; '.join(str(step) for step in remediacion) or 'Revisar manualmente.'}")
+            if comandos:
+                print(f"    {info('Comandos sugeridos (no ejecutados):')} {', '.join(str(command) for command in comandos)}")
 
     separador()
     input(f"  {dim('Enter para continuar...')}")

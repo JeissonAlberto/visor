@@ -1,7 +1,9 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+import core.medusa_shield as medusa_shield
 from core.medusa_shield import scan_for_secrets
 
 
@@ -29,6 +31,19 @@ class MedusaShieldTests(unittest.TestCase):
 
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["file"], str(readable))
+
+    def test_reports_walk_errors_without_exposing_absolute_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            restricted = Path(directory) / "private" / "restricted"
+            def failing_walk(path, onerror):
+                onerror(PermissionError(13, "denied", str(restricted)))
+                return iter(())
+
+            with patch.object(medusa_shield.os, "walk", side_effect=failing_walk):
+                findings = scan_for_secrets(directory)
+
+        self.assertEqual(findings, [{"file": "restricted", "type": "SCAN_ERROR", "line": 0}])
+        self.assertNotIn(str(directory), repr(findings))
 
 
 if __name__ == "__main__":

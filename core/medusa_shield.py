@@ -17,7 +17,17 @@ SECRET_PATTERNS = {
 def scan_for_secrets(directory):
     """Escanea archivos buscando claves o secretos filtrados."""
     findings = []
-    for root, _, files in os.walk(directory):
+
+    def report_walk_error(exc):
+        # os.walk omite los errores de recorrido si no se proporciona onerror.
+        # Informa que el análisis quedó incompleto sin divulgar rutas locales.
+        findings.append({
+            "file": os.path.basename(exc.filename) if exc.filename else "<directorio>",
+            "type": "SCAN_ERROR",
+            "line": 0,
+        })
+
+    for root, _, files in os.walk(directory, onerror=report_walk_error):
         if ".git" in root or "node_modules" in root: continue
         for file in files:
             if file.endswith((".py", ".bat", ".sh", ".json", ".txt", ".md", ".env")):

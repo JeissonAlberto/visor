@@ -6,6 +6,8 @@ Uso:
     python scripts/audit_exceptions.py --root . --strict
     python scripts/audit_exceptions.py --json > reports/exception_audit.json
 
+El JSON informa solo el nombre de la raíz auditada, no su ruta local absoluta.
+
 El script identifica ``except:`` y capturas directas de ``Exception`` o
 ``BaseException``. No reescribe archivos automáticamente: elegir la excepción
 correcta requiere revisar la operación que puede fallar.
@@ -143,11 +145,22 @@ def scan(root: Path, excluded: set[str]) -> list[Finding]:
 
 
 def build_report(root: Path, findings: list[Finding]) -> dict:
+    root = root.resolve()
+    safe_findings = []
+    for item in findings:
+        finding = asdict(item)
+        path = Path(item.file)
+        if path.is_absolute():
+            try:
+                finding["file"] = path.resolve().relative_to(root).as_posix()
+            except (OSError, ValueError):
+                finding["file"] = path.name or "."
+        safe_findings.append(finding)
     return {
-        "raiz": str(root),
+        "raiz": ".",
         "total": len(findings),
         "por_tipo": dict(Counter(item.kind for item in findings)),
-        "hallazgos": [asdict(item) for item in findings],
+        "hallazgos": safe_findings,
     }
 
 

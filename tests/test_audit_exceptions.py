@@ -9,6 +9,18 @@ from scripts.audit_exceptions import scan
 
 
 class AuditExceptionsTests(unittest.TestCase):
+    def test_report_does_not_expose_absolute_root_or_walk_error_path(self):
+        root = Path("/private/noc/device")
+        finding = audit_exceptions.Finding(
+            file="/private/noc/device/restricted", line=0, column=0,
+            kind="scan_error", exception="PermissionError", source="error",
+            recommendation="retry",
+        )
+        report = audit_exceptions.build_report(root, [finding])
+        self.assertEqual(report["raiz"], ".")
+        self.assertEqual(report["hallazgos"][0]["file"], "restricted")
+        self.assertNotIn("/private/noc/device", str(report))
+
     def test_finds_bare_and_broad_handlers(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

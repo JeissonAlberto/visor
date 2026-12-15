@@ -188,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     root = args.root.resolve()
     if not root.is_dir():
-        print(f"La raíz no existe o no es un directorio: {root}", file=sys.stderr)
+        print("La raíz no existe o no es un directorio.", file=sys.stderr)
         return 2
     findings = scan(root, DEFAULT_EXCLUDED | set(args.exclude))
     report = build_report(root, findings)

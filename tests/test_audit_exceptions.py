@@ -1,5 +1,7 @@
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,16 +12,30 @@ from scripts.audit_exceptions import scan
 
 class AuditExceptionsTests(unittest.TestCase):
     def test_report_does_not_expose_absolute_root_or_walk_error_path(self):
-        root = Path("/private/noc/device")
-        finding = audit_exceptions.Finding(
-            file="/private/noc/device/restricted", line=0, column=0,
-            kind="scan_error", exception="PermissionError", source="error",
-            recommendation="retry",
-        )
-        report = audit_exceptions.build_report(root, [finding])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "private" / "noc" / "device"
+            absolute_error_path = root / "restricted"
+            finding = audit_exceptions.Finding(
+                file=str(absolute_error_path), line=0, column=0,
+                kind="scan_error", exception="PermissionError", source="error",
+                recommendation="retry",
+            )
+            report = audit_exceptions.build_report(root, [finding])
+
         self.assertEqual(report["raiz"], ".")
         self.assertEqual(report["hallazgos"][0]["file"], "restricted")
-        self.assertNotIn("/private/noc/device", str(report))
+        self.assertNotIn(str(root), str(report))
+
+    def test_invalid_root_error_does_not_expose_absolute_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing_root = Path(directory) / "private" / "missing"
+            stderr = io.StringIO()
+            with redirect_stderr(stderr):
+                result = audit_exceptions.main(["--root", str(missing_root)])
+
+        self.assertEqual(result, 2)
+        self.assertNotIn(str(missing_root), stderr.getvalue())
+        self.assertIn("La raíz no existe", stderr.getvalue())
 
     def test_finds_bare_and_broad_handlers(self):
         with tempfile.TemporaryDirectory() as directory:

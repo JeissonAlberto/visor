@@ -639,9 +639,6 @@ def render_topology_drawio(topology: dict) -> str:
         })
         ET.SubElement(lane, "mxGeometry", {"x": str(x), "y": str(y), "width": str(width), "height": str(height), "as": "geometry"})
 
-    add_lane("lane_lan", "LAN / WI-FI — VECINDAD LOCAL", 40, 105, 520, 420, "#F6FAFE")
-    add_lane("lane_wan", "WAN / RUTA L3 — CAMINO OBSERVADO", 590, 105, 900, 420, "#FAFAFA")
-
     nodes = topology.get("nodos", [])
     cell_ids: dict[str, str] = {}
     local_nodes = [n for n in nodes if n.get("rol") == "local"]
@@ -649,17 +646,33 @@ def render_topology_drawio(topology: dict) -> str:
     wifi_nodes = [n for n in nodes if n.get("medio") == "wifi" and n.get("rol") != "local"]
     route_nodes = [n for n in nodes if n.get("rol") == "route_hop"]
     other_nodes = [n for n in nodes if n not in local_nodes + gateways + wifi_nodes + route_nodes]
+
+    # Grid determinista sin dependencias: reserva espacio por la cantidad de
+    # nodos y evita solapar clientes Wi-Fi con otros equipos LAN.
+    lan_nodes = local_nodes + gateways + wifi_nodes + other_nodes
+    lan_rows = (len(lan_nodes) + 1) // 2
+    lan_height = max(420, 55 + lan_rows * 115)
+    route_width = max(900, 60 + len(route_nodes) * 165)
+    add_lane("lane_lan", "LAN / WI-FI — VECINDAD LOCAL", 40, 105, 520, lan_height, "#F6FAFE")
+    add_lane("lane_wan", "WAN / RUTA L3 — CAMINO OBSERVADO", 590, 105, route_width, 420, "#FAFAFA")
+
     positions: dict[str, tuple[int, int]] = {}
-    for i, node in enumerate(local_nodes):
-        positions[node.get("id", str(i))] = (70, 185 + i * 125)
-    for i, node in enumerate(gateways):
-        positions[node.get("id", str(i))] = (340, 185 + i * 125)
-    for i, node in enumerate(wifi_nodes):
-        positions[node.get("id", str(i))] = (70 + (i % 2) * 245, 380 + (i // 2) * 115)
-    for i, node in enumerate(other_nodes):
-        positions[node.get("id", str(i))] = (70 + (i % 2) * 245, 380 + (i // 2) * 115)
+    for i, node in enumerate(lan_nodes):
+        positions[node.get("id", str(i))] = (60 + (i % 2) * 240, 160 + (i // 2) * 115)
     for i, node in enumerate(route_nodes):
         positions[node.get("id", str(i))] = (620 + i * 165, 205)
+    legend_y = 105 + max(lan_height, 420) + 25
+    page_width = max(1600, 590 + route_width + 40)
+    page_height = max(900, legend_y + 140)
+    graph.set("dx", str(page_width))
+    graph.set("dy", str(page_height))
+    graph.set("pageWidth", str(page_width))
+    graph.set("pageHeight", str(page_height))
+    title_geometry = graph_root.find('.//mxCell[@id="title"]/mxGeometry')
+    if title_geometry is not None:
+        title_geometry.set("width", str(page_width - 100))
+    # The legend is placed below both zones so tall LAN inventories remain visible.
+
 
     for index, node in enumerate(nodes):
         node_id = node.get("id", str(index))
@@ -741,7 +754,7 @@ def render_topology_drawio(topology: dict) -> str:
         "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F6F9;strokeColor=#B7C5D3;fontColor=#405465;align=left;spacingLeft=12;verticalAlign=middle;",
         "vertex": "1", "parent": "1",
     })
-    ET.SubElement(legend, "mxGeometry", {"x": "40", "y": "580", "width": "1050", "height": "105", "as": "geometry"})
+    ET.SubElement(legend, "mxGeometry", {"x": "40", "y": str(legend_y), "width": str(page_width - 80), "height": "105", "as": "geometry"})
 
     ET.indent(root, space="  ")
     return ET.tostring(root, encoding="unicode", short_empty_elements=True) + "\n"

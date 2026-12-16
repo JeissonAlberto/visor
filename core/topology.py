@@ -13,6 +13,7 @@ El reporte conserva esas limitaciones para evitar inventar enlaces.
 """
 
 from datetime import datetime
+import html
 import ipaddress
 import json
 import os
@@ -625,7 +626,7 @@ def render_topology_drawio(topology: dict) -> str:
         f"Wi-Fi confirmado: {summary.get('equipos_wifi', 0)}"
     )
     title_cell = ET.SubElement(graph_root, "mxCell", {
-        "id": "title", "value": f"{title}\\n{subtitle}",
+        "id": "title", "value": html.escape(f"{title}\\n{subtitle}", quote=True),
         "style": "text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#17324D;",
         "vertex": "1", "parent": "1",
     })
@@ -697,7 +698,7 @@ def render_topology_drawio(topology: dict) -> str:
         evidence = node.get("evidencia", [])
         if evidence:
             lines.append("Evidencia: " + ", ".join(evidence[:3]))
-        label = "\\n".join(lines)
+        label = html.escape("\\n".join(lines), quote=True)
         if node.get("rol") == "local":
             style = "shape=ellipse;whiteSpace=wrap;html=1;fillColor=#E8F1FB;strokeColor=#2878C8;strokeWidth=2;fontColor=#17324D;align=left;spacingLeft=10;"
         elif node.get("rol") == "gateway":
@@ -725,7 +726,7 @@ def render_topology_drawio(topology: dict) -> str:
             continue
         relation = edge.get("relation", "")
         evidence = ", ".join(edge.get("evidencia", []))
-        label = relation + (f"\\n{evidence}" if evidence else "")
+        label = html.escape(relation + (f"\\n{evidence}" if evidence else ""), quote=True)
         if "wifi" in relation:
             color = "#178A44"
         elif "l3" in relation:
@@ -750,7 +751,7 @@ def render_topology_drawio(topology: dict) -> str:
         "La ruta L3 es un camino observado; no representa cableado físico."
     )
     legend = ET.SubElement(graph_root, "mxCell", {
-        "id": "legend", "value": legend_text,
+        "id": "legend", "value": html.escape(legend_text, quote=True),
         "style": "rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F6F9;strokeColor=#B7C5D3;fontColor=#405465;align=left;spacingLeft=12;verticalAlign=middle;",
         "vertex": "1", "parent": "1",
     })

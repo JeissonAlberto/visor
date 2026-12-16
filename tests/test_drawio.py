@@ -67,6 +67,27 @@ class DrawioTopologyTests(unittest.TestCase):
         self.assertGreater(page_height, 900)
         self.assertGreater(page_width, 1600)
 
+    def test_untrusted_node_and_edge_labels_are_html_escaped(self):
+        topology = {
+            "nodos": [
+                {"id": "local", "ip": "192.168.1.10", "rol": "local", "hostname": '<img src=x onerror="alert(1)">', "evidencia": ["<script>bad()</script>"]},
+                {"id": "gateway", "ip": "192.168.1.1", "rol": "gateway"},
+            ],
+            "conexiones": [{
+                "source": "local", "target": "gateway", "relation": '<svg onload="alert(1)">',
+                "evidencia": ["<script>edge()</script>"], "verificado": True,
+            }],
+        }
+
+        root = ET.fromstring(render_topology_drawio(topology))
+        node_value = root.find('.//mxCell[@id="node_0"]').attrib["value"]
+        edge_value = root.find('.//mxCell[@id="edge_0"]').attrib["value"]
+        self.assertIn("&lt;img", node_value)
+        self.assertIn("&lt;script&gt;", node_value)
+        self.assertIn("&lt;svg", edge_value)
+        self.assertNotIn("<img", node_value)
+        self.assertNotIn("<svg", edge_value)
+
     def test_saves_drawio_alongside_other_reports(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = save_topology_reports(self.sample(), Path(directory))

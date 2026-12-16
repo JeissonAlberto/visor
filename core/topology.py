@@ -593,6 +593,25 @@ def render_topology_dot(topology: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _strip_invalid_xml10_chars(value):
+    """Elimina caracteres que XML 1.0 no permite en textos exportados."""
+    if isinstance(value, str):
+        return "".join(
+            char for char in value
+            if ord(char) in (0x9, 0xA, 0xD)
+            or 0x20 <= ord(char) <= 0xD7FF
+            or 0xE000 <= ord(char) <= 0xFFFD
+            or 0x10000 <= ord(char) <= 0x10FFFF
+        )
+    if isinstance(value, dict):
+        return {key: _strip_invalid_xml10_chars(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_strip_invalid_xml10_chars(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_strip_invalid_xml10_chars(item) for item in value)
+    return value
+
+
 def render_topology_drawio(topology: dict) -> str:
     """Exporta una topología profesional y editable para diagrams.net/draw.io.
 
@@ -600,6 +619,7 @@ def render_topology_drawio(topology: dict) -> str:
     cada enlace y agrega una leyenda para que el diagrama no confunda una ruta
     observada con un enlace físico.
     """
+    topology = _strip_invalid_xml10_chars(topology)
     root = ET.Element("mxfile", {
         "host": "app.diagrams.net",
         "modified": datetime.now().isoformat(timespec="seconds"),

@@ -88,6 +88,25 @@ class DrawioTopologyTests(unittest.TestCase):
         self.assertNotIn("<img", node_value)
         self.assertNotIn("<svg", edge_value)
 
+    def test_invalid_xml10_controls_in_untrusted_labels_are_removed(self):
+        topology = {
+            "nodos": [
+                {"id": "local", "ip": "192.168.1.10", "rol": "local", "hostname": "router" + chr(1) + "name"},
+                {"id": "gateway", "ip": "192.168.1.1", "rol": "gateway"},
+            ],
+            "conexiones": [{
+                "source": "local", "target": "gateway", "relation": "route" + chr(0) + "edge",
+                "evidencia": ["icmp" + chr(11) + "check"], "verificado": True,
+            }],
+        }
+
+        root = ET.fromstring(render_topology_drawio(topology))
+        node_value = root.find('.//mxCell[@id="node_0"]').attrib["value"]
+        edge_value = root.find('.//mxCell[@id="edge_0"]').attrib["value"]
+        self.assertIn("routername", node_value)
+        self.assertIn("routeedge", edge_value)
+        self.assertIn("icmpcheck", edge_value)
+
     def test_saves_drawio_alongside_other_reports(self):
         with tempfile.TemporaryDirectory() as directory:
             paths = save_topology_reports(self.sample(), Path(directory))

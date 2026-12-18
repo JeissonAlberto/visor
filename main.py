@@ -72,6 +72,7 @@ def parse_args():
         description="Visor v5.2.1 NOC Command Suite · Jasol Group",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
+        allow_abbrev=False,
     )
     parser.add_argument("--scan",       action="store_true",  help="Escaneo rápido de red")
     parser.add_argument("--web",        action="store_true",  help="Verificar servicios web")

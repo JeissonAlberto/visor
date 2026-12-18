@@ -13,6 +13,13 @@ class MainArgumentTests(unittest.TestCase):
         with patch.object(sys, "argv", ["visor", *arguments]):
             return main.parse_args()
 
+    def test_long_options_must_not_be_abbreviated(self):
+        for option in ("--topo", "--ver"):
+            with self.subTest(option=option), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as raised:
+                    self._parse(option)
+            self.assertEqual(raised.exception.code, 2)
+
     def test_watch_arguments_accept_safe_values(self):
         args = self._parse("--topology-watch", "1.1.1.1", "--watch-interval", "10", "--watch-cycles", "2")
         self.assertEqual(args.watch_interval, 10)

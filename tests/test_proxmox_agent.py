@@ -59,22 +59,22 @@ class ProxmoxAgentTests(unittest.TestCase):
         self.assertTrue(context.check_hostname)
         self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
 
-    def test_ip_context_keeps_chain_verification_without_hostname_match(self):
+    def test_ip_context_requires_matching_certificate_identity(self):
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("VISOR_PROXMOX_CA_FILE", None)
             os.environ.pop("VISOR_PROXMOX_INSECURE_TLS", None)
             context = proxmox_agent._proxmox_ssl_context("192.0.2.10")
 
-        self.assertFalse(context.check_hostname)
+        self.assertTrue(context.check_hostname)
         self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
 
-    def test_insecure_tls_requires_explicit_environment_flag(self):
+    def test_legacy_insecure_flag_cannot_disable_tls_verification(self):
         with patch.dict(os.environ, {"VISOR_PROXMOX_INSECURE_TLS": "1"}, clear=False):
             os.environ.pop("VISOR_PROXMOX_CA_FILE", None)
             context = proxmox_agent._proxmox_ssl_context("proxmox.example")
 
-        self.assertFalse(context.check_hostname)
-        self.assertEqual(context.verify_mode, ssl.CERT_NONE)
+        self.assertTrue(context.check_hostname)
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
 
     def test_invalid_ca_path_returns_stable_redacted_error(self):
         with patch.dict(

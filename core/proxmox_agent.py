@@ -12,7 +12,6 @@ import urllib.request
 import urllib.error
 import http.client
 import ssl
-import ipaddress
 from datetime import datetime
 
 
@@ -38,37 +37,12 @@ def _api_number(resource: dict, key: str, maximum: float | None = None) -> int |
     return value
 
 
-def _proxmox_ssl_context(host: str) -> ssl.SSLContext:
-    """Crea un contexto TLS verificable para la API de Proxmox.
-
-    Proxmox suele usar certificados autofirmados. La operación segura por
-    defecto valida la CA del sistema (o ``VISOR_PROXMOX_CA_FILE``); la
-    excepción de TLS inseguro debe habilitarse explícitamente para instalaciones
-    antiguas que aún no puedan instalar su CA.
-    """
+def _proxmox_ssl_context(_host: str) -> ssl.SSLContext:
+    """Verifica siempre la CA y la identidad del servidor (DNS o IP)."""
+    context = ssl.create_default_context()
     ca_file = os.getenv("VISOR_PROXMOX_CA_FILE")
-    insecure = os.getenv("VISOR_PROXMOX_INSECURE_TLS", "").lower() in {
-        "1", "true", "yes", "si"
-    }
-
     if ca_file:
-        context = ssl.create_default_context(cafile=ca_file)
-    else:
-        context = ssl.create_default_context()
-
-    if insecure:
-        context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE
-    else:
-        # Para una IP literal no es posible comprobar el nombre del certificado
-        # de forma fiable; la cadena de confianza sigue siendo obligatoria.
-        try:
-            ipaddress.ip_address(host)
-        except (ValueError, TypeError):
-            context.check_hostname = True
-        else:
-            context.check_hostname = False
-        context.verify_mode = ssl.CERT_REQUIRED
+        context.load_verify_locations(cafile=ca_file)
     return context
 
 

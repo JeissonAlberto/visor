@@ -45,6 +45,30 @@ class MedusaShieldTests(unittest.TestCase):
         self.assertEqual(findings, [{"file": "<directorio>", "type": "SCAN_ERROR", "line": 0}])
         self.assertNotIn(str(directory), repr(findings))
 
+    def test_medusa_menu_renders_secret_and_incomplete_scan(self):
+        import contextlib
+        import io
+        from ui.menu import _menu_medusa_shield
+
+        results = {
+            "secrets": [
+                {"file": str(Path("private") / "config.env"), "type": "GENERIC_API_KEY", "line": 7},
+                {"file": "<directorio>", "type": "SCAN_ERROR", "line": 0},
+            ],
+            "integrity": [{"module": "core", "status": "VERIFIED", "check": "ok"}],
+        }
+        output = io.StringIO()
+        with patch("core.medusa_shield.medusa_full_scan", return_value=results), \
+             patch("builtins.input", return_value=""), \
+             contextlib.redirect_stdout(output):
+            _menu_medusa_shield()
+
+        shown = output.getvalue()
+        self.assertIn("GENERIC_API_KEY", shown)
+        self.assertIn("config.env", shown)
+        self.assertIn("INCOMPLETO", shown)
+        self.assertNotIn(str(Path("private")), shown)
+
 
 if __name__ == "__main__":
     unittest.main()

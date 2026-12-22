@@ -32,7 +32,7 @@ def scan_for_secrets(directory):
         # substring checks would also skip legitimate paths such as .github.
         dirs[:] = [name for name in dirs if name not in {".git", "node_modules"}]
         for file in files:
-            if file.endswith((".py", ".bat", ".sh", ".json", ".txt", ".md", ".env")):
+            if file.lower().endswith((".py", ".bat", ".sh", ".json", ".txt", ".md", ".env")):
                 path = os.path.join(root, file)
                 try:
                     with open(path, "r", encoding="utf-8") as f:

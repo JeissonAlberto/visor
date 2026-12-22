@@ -59,6 +59,20 @@ class MedusaShieldTests(unittest.TestCase):
         self.assertEqual(findings[1]["type"], "PRIVATE_KEY")
         self.assertNotIn("denied", repr(findings))
 
+    def test_scans_supported_extensions_case_insensitively(self):
+        with tempfile.TemporaryDirectory() as directory:
+            uppercase = Path(directory) / "credentials.JSON"
+            uppercase.write_text(
+                "PRIVATE_KEY: -----BEGIN RSA PRIVATE KEY-----", encoding="utf-8"
+            )
+
+            findings = scan_for_secrets(directory)
+
+        self.assertEqual(
+            findings,
+            [{"file": str(uppercase), "type": "PRIVATE_KEY", "line": 1}],
+        )
+
     def test_scans_github_metadata_like_directory_but_skips_git_and_dependencies(self):
         with tempfile.TemporaryDirectory() as directory:
             github_docs = Path(directory) / ".github"

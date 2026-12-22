@@ -27,8 +27,10 @@ def scan_for_secrets(directory):
             "line": 0,
         })
 
-    for root, _, files in os.walk(directory, onerror=report_walk_error):
-        if ".git" in root or "node_modules" in root: continue
+    for root, dirs, files in os.walk(directory, onerror=report_walk_error):
+        # Prune only the dependency and Git metadata directories themselves;
+        # substring checks would also skip legitimate paths such as .github.
+        dirs[:] = [name for name in dirs if name not in {".git", "node_modules"}]
         for file in files:
             if file.endswith((".py", ".bat", ".sh", ".json", ".txt", ".md", ".env")):
                 path = os.path.join(root, file)

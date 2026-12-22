@@ -80,7 +80,7 @@ class MedusaShieldTests(unittest.TestCase):
         results = {
             "secrets": [
                 {"file": str(Path("private") / "config.env"), "type": "GENERIC_API_KEY", "line": 7},
-                {"file": "<directorio>", "type": "SCAN_ERROR", "line": 0},
+                {"file": "/private/test-root/restricted/config.env", "type": "SCAN_ERROR", "line": 0},
             ],
             "integrity": [{"module": "core", "status": "VERIFIED", "check": "ok"}],
         }
@@ -94,6 +94,8 @@ class MedusaShieldTests(unittest.TestCase):
         self.assertIn("GENERIC_API_KEY", shown)
         self.assertIn("config.env", shown)
         self.assertIn("INCOMPLETO", shown)
+        self.assertIn("config.env", shown)
+        self.assertNotIn("test-root", shown)
         self.assertNotIn(str(Path("private")), shown)
 
 

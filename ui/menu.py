@@ -813,7 +813,7 @@ def _menu_medusa_shield():
     if results['secrets']:
         for s in results['secrets']:
             if s['type'] == "SCAN_ERROR":
-                print(f"  [{naranja('INCOMPLETO')}] No se pudo revisar {resaltar(s['file'])}; verifica permisos y vuelve a ejecutar.")
+                print(f"  [{naranja('INCOMPLETO')}] No se pudo revisar {resaltar(os.path.basename(s['file']))}; verifica permisos y vuelve a ejecutar.")
             else:
                 print(f"  [{fallo('EXPOSED')}] {s['type']} en {resaltar(os.path.basename(s['file']))} (Línea {s['line']})")
     else:

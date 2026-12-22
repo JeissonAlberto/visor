@@ -44,8 +44,12 @@ def scan_for_secrets(directory):
                                     "line": content.count("\n", 0, match.start()) + 1
                                 })
                 except (OSError, UnicodeError):
-                    # Unreadable files should not abort the repository scan.
-                    pass
+                    # Do not treat an unreadable file as a clean scan result.
+                    findings.append({
+                        "file": path,
+                        "type": "SCAN_ERROR",
+                        "line": 0,
+                    })
     return findings
 
 def audit_ai_integrity():

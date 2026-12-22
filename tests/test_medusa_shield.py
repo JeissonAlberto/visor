@@ -29,8 +29,35 @@ class MedusaShieldTests(unittest.TestCase):
 
             findings = scan_for_secrets(directory)
 
-        self.assertEqual(len(findings), 1)
-        self.assertEqual(findings[0]["file"], str(readable))
+        self.assertEqual(len(findings), 2)
+        errors = [finding for finding in findings if finding["type"] == "SCAN_ERROR"]
+        secrets = [finding for finding in findings if finding["type"] == "PRIVATE_KEY"]
+        self.assertEqual(errors[0]["file"], str(invalid))
+        self.assertEqual(secrets[0]["file"], str(readable))
+
+    def test_reports_unreadable_files_as_incomplete_without_aborting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            private_dir = Path(directory) / "private"
+            private_dir.mkdir()
+            unreadable = private_dir / "config.txt"
+            unreadable.write_text("safe", encoding="utf-8")
+            readable = private_dir / "readable.txt"
+            readable.write_text("PRIVATE_KEY: -----BEGIN RSA PRIVATE KEY-----", encoding="utf-8")
+
+            def failing_open(path, *args, **kwargs):
+                if str(path) == str(unreadable):
+                    raise PermissionError(13, "denied", str(unreadable))
+                return original_open(path, *args, **kwargs)
+
+            original_open = open
+            with patch("builtins.open", side_effect=failing_open):
+                findings = scan_for_secrets(directory)
+
+        self.assertEqual(len(findings), 2)
+        self.assertEqual(findings[0]["type"], "SCAN_ERROR")
+        self.assertEqual(findings[0]["file"], str(unreadable))
+        self.assertEqual(findings[1]["type"], "PRIVATE_KEY")
+        self.assertNotIn("denied", repr(findings))
 
     def test_reports_walk_errors_without_exposing_absolute_path(self):
         with tempfile.TemporaryDirectory() as directory:

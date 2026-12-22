@@ -50,6 +50,9 @@ def scan_for_secrets(directory):
                         "type": "SCAN_ERROR",
                         "line": 0,
                     })
+    # os.walk order is filesystem-dependent; stable sorting makes reports and
+    # downstream tests reproducible without changing what was scanned.
+    findings.sort(key=lambda item: (item.get("file", "").casefold(), item.get("type", ""), item.get("line", 0)))
     return findings
 
 def audit_ai_integrity():

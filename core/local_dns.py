@@ -22,7 +22,9 @@ def _addresses(text):
     for token in text.replace(",", " ").split():
         token = token.strip("[]()")
         try:
-            ip = str(ipaddress.ip_address(token.split("%", 1)[0]))
+            # Preserve IPv6 zone IDs: link-local addresses can be ambiguous
+            # across interfaces, and the zone is part of their usable identity.
+            ip = str(ipaddress.ip_address(token))
         except ValueError:
             continue
         if ip not in found:

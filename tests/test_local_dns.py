@@ -12,6 +12,12 @@ class LocalDNSTests(unittest.TestCase):
     def test_addresses_validate_and_deduplicate(self):
         self.assertEqual(_addresses("bad 1.1.1.1 1.1.1.1 2001:4860:4860::8888"), ["1.1.1.1", "2001:4860:4860::8888"])
 
+    def test_addresses_preserve_ipv6_zone_ids_and_reject_invalid_scopes(self):
+        self.assertEqual(
+            _addresses("fe80::1%eth0 fe80::1%eth0 fe80::1%wlan0 1.1.1.1%eth0"),
+            ["fe80::1%eth0", "fe80::1%wlan0"],
+        )
+
     @patch("core.local_dns._run")
     @patch.dict("core.local_dns.os.environ", {"TERMUX_VERSION": "test"}, clear=True)
     def test_android_properties_and_empty(self, run):

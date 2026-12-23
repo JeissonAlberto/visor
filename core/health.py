@@ -50,10 +50,16 @@ def _validar_rafagas(rafagas: int) -> int:
         )
     try:
         cantidad = int(rafagas)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError(
             f"rafagas debe ser un entero entre 1 y {MAX_QUALITY_PROBES}"
         ) from None
+    # int() truncates floats toward zero; do not silently alter a caller's
+    # requested probe count (CLI strings are still parsed as before).
+    if not isinstance(rafagas, str) and cantidad != rafagas:
+        raise ValueError(
+            f"rafagas debe ser un entero entre 1 y {MAX_QUALITY_PROBES}"
+        )
     if not 1 <= cantidad <= MAX_QUALITY_PROBES:
         raise ValueError(
             f"rafagas debe estar entre 1 y {MAX_QUALITY_PROBES}"
@@ -168,8 +174,11 @@ def _validar_max_hops(max_hops: int) -> int:
         raise ValueError(f"max_hops debe estar entre 1 y {MAX_TRACE_HOPS}")
     try:
         cantidad = int(max_hops)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError(f"max_hops debe estar entre 1 y {MAX_TRACE_HOPS}") from None
+    # int() truncates floats toward zero; reject fractional numeric inputs.
+    if not isinstance(max_hops, str) and cantidad != max_hops:
+        raise ValueError(f"max_hops debe estar entre 1 y {MAX_TRACE_HOPS}")
     if not 1 <= cantidad <= MAX_TRACE_HOPS:
         raise ValueError(f"max_hops debe estar entre 1 y {MAX_TRACE_HOPS}")
     return cantidad

@@ -13,6 +13,19 @@ class HealthTests(unittest.TestCase):
                     analizar_calidad("192.0.2.1", invalid)
             ping.assert_not_called()
 
+    def test_rejects_fractional_or_nonfinite_numeric_limits_before_work(self):
+        for invalid in (1.5, float("inf"), float("nan")):
+            with self.subTest(rafagas=invalid), patch("core.health.hacer_ping") as ping:
+                with self.assertRaises(ValueError):
+                    analizar_calidad("192.0.2.1", invalid)
+            ping.assert_not_called()
+
+        for invalid in (1.5, float("inf"), float("nan")):
+            with self.subTest(max_hops=invalid), patch("core.health.subprocess.run") as run:
+                with self.assertRaises(ValueError):
+                    traceroute("192.0.2.1", invalid)
+            run.assert_not_called()
+
     def test_one_probe_returns_offline_report_without_division_error(self):
         with patch("core.health.hacer_ping", return_value=(False, None)), patch(
             "core.health.time.sleep"

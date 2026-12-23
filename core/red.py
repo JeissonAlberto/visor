@@ -185,8 +185,13 @@ def escanear_rango(rango: str, max_workers: int = 50) -> list[dict]:
         )
     hosts = [str(ip) for ip in red.hosts()]
     try:
-        workers = max(1, min(int(max_workers), MAX_SCAN_WORKERS))
-    except (TypeError, ValueError):
+        workers = int(max_workers)
+        # Worker counts are discrete; do not silently truncate fractional or
+        # non-finite numeric inputs into a different concurrency setting.
+        if not isinstance(max_workers, str) and workers != max_workers:
+            workers = 50
+        workers = max(1, min(workers, MAX_SCAN_WORKERS))
+    except (TypeError, ValueError, OverflowError):
         workers = 50
     resultados = []
 

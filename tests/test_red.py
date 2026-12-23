@@ -90,6 +90,38 @@ class RangeScanTests(unittest.TestCase):
         self.assertEqual(len(results), 2)
         self.assertEqual(ping.call_count, 2)
 
+    def test_fractional_and_nonfinite_worker_counts_use_safe_default(self):
+        for value in (1.5, float("inf"), float("nan")):
+            with self.subTest(max_workers=value), patch(
+                "core.red.hacer_ping", return_value=(False, None)
+            ), patch("core.red.concurrent.futures.ThreadPoolExecutor") as executor:
+                executor.return_value.__enter__.return_value.map.side_effect = (
+                    lambda function, hosts: [function(host) for host in hosts]
+                )
+                escanear_rango("192.0.2.0/30", max_workers=value)
+
+            executor.assert_called_once_with(max_workers=50)
+
+    def test_fractional_numeric_worker_count_is_not_truncated(self):
+        with patch("core.red.hacer_ping", return_value=(False, None)), patch(
+            "core.red.concurrent.futures.ThreadPoolExecutor"
+        ) as executor:
+            executor.return_value.__enter__.return_value.map.side_effect = (
+                lambda function, hosts: [function(host) for host in hosts]
+            )
+            escanear_rango("192.0.2.0/30", max_workers=1.9)
+
+        executor.assert_called_once_with(max_workers=50)
+        with patch("core.red.hacer_ping", return_value=(False, None)), patch(
+            "core.red.concurrent.futures.ThreadPoolExecutor"
+        ) as executor:
+            executor.return_value.__enter__.return_value.map.side_effect = (
+                lambda function, hosts: [function(host) for host in hosts]
+            )
+            escanear_rango("192.0.2.0/30", max_workers="2")
+
+        executor.assert_called_once_with(max_workers=2)
+
     def test_zero_latency_is_preserved_for_active_host(self):
         with patch("core.red.hacer_ping", return_value=(True, 0.0)):
             results = escanear_rango("192.0.2.0/31")

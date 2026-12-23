@@ -183,10 +183,18 @@ incluir secretos en el repositorio:
 export VISOR_PROXMOX_CA_FILE="/ruta/a/proxmox-ca.pem"
 ```
 
-Las instalaciones antiguas con certificado autofirmado pueden usar temporalmente
-`VISOR_PROXMOX_INSECURE_TLS=1`, pero esta opción desactiva la validación TLS y no
-se recomienda en producción. Para hosts configurados por IP se mantiene la
-validación de la cadena, aunque no se puede comprobar la coincidencia del nombre.
+Visor verifica siempre la identidad del servidor, incluida una IP literal. Usa
+un nombre DNS que figure en el SAN del certificado o, si conectas por IP, un
+certificado que incluya esa IP. La variable histórica
+`VISOR_PROXMOX_INSECURE_TLS` ya no desactiva la verificación. Si el certificado
+no es válido, corrígelo o configura la CA interna antes de volver a conectar.
+
+### Identidad SSH de MikroTik
+
+Visor exige una clave de host conocida y autenticación no interactiva. Registra
+primero la clave en `known_hosts` tras verificar la huella por un canal confiable.
+Usa una cuenta de monitoreo de solo lectura. Las claves nuevas o cambiadas no se
+aceptan automáticamente.
 
 ### Vigilancia pública continua
 

@@ -34,6 +34,10 @@ def scan_for_secrets(directory):
         for file in files:
             if file.lower().endswith((".py", ".bat", ".sh", ".json", ".txt", ".md", ".env")):
                 path = os.path.join(root, file)
+                # Keep the scan within its requested tree; opening a file symlink
+                # would follow it and could inspect content outside that scope.
+                if os.path.islink(path):
+                    continue
                 try:
                     with open(path, "r", encoding="utf-8") as f:
                         content = f.read()

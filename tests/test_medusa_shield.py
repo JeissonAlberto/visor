@@ -115,6 +115,25 @@ class MedusaShieldTests(unittest.TestCase):
                 [{"file": str(link), "type": "SCAN_SKIPPED", "line": 0}],
             )
 
+    def test_reports_directory_symlinks_skipped_without_walking_outside_root(self):
+        with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
+            outside_dir = Path(outside)
+            (outside_dir / "credential.txt").write_text(
+                "PRIVATE_KEY: -----BEGIN RSA PRIVATE KEY-----", encoding="utf-8"
+            )
+            link = Path(directory) / "external-dir"
+            try:
+                link.symlink_to(outside_dir, target_is_directory=True)
+            except (NotImplementedError, OSError) as exc:
+                self.skipTest(f"directory symlinks unavailable: {exc}")
+
+            findings = scan_for_secrets(directory)
+
+        self.assertEqual(
+            findings,
+            [{"file": str(link), "type": "SCAN_SKIPPED", "line": 0}],
+        )
+
     def test_reports_walk_errors_without_exposing_absolute_path(self):
         with tempfile.TemporaryDirectory() as directory:
             restricted = Path(directory) / "private" / "restricted"

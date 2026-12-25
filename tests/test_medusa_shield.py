@@ -110,7 +110,10 @@ class MedusaShieldTests(unittest.TestCase):
             except (NotImplementedError, OSError) as exc:
                 self.skipTest(f"symlinks unavailable: {exc}")
 
-            self.assertEqual(scan_for_secrets(directory), [])
+            self.assertEqual(
+                scan_for_secrets(directory),
+                [{"file": str(link), "type": "SCAN_SKIPPED", "line": 0}],
+            )
 
     def test_reports_walk_errors_without_exposing_absolute_path(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -134,6 +137,7 @@ class MedusaShieldTests(unittest.TestCase):
             "secrets": [
                 {"file": str(Path("private") / "config.env"), "type": "GENERIC_API_KEY", "line": 7},
                 {"file": "/private/test-root/restricted/config.env", "type": "SCAN_ERROR", "line": 0},
+                {"file": "private/external.txt", "type": "SCAN_SKIPPED", "line": 0},
             ],
             "integrity": [{"module": "core", "status": "VERIFIED", "check": "ok"}],
         }
@@ -147,6 +151,8 @@ class MedusaShieldTests(unittest.TestCase):
         self.assertIn("GENERIC_API_KEY", shown)
         self.assertIn("config.env", shown)
         self.assertIn("INCOMPLETO", shown)
+        self.assertIn("OMITIDO", shown)
+        self.assertIn("external.txt", shown)
         self.assertIn("config.env", shown)
         self.assertNotIn("test-root", shown)
         self.assertNotIn(str(Path("private")), shown)

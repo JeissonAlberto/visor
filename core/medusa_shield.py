@@ -37,6 +37,11 @@ def scan_for_secrets(directory):
                 # Keep the scan within its requested tree; opening a file symlink
                 # would follow it and could inspect content outside that scope.
                 if os.path.islink(path):
+                    findings.append({
+                        "file": path,
+                        "type": "SCAN_SKIPPED",
+                        "line": 0,
+                    })
                     continue
                 try:
                     with open(path, "r", encoding="utf-8") as f:

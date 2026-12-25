@@ -814,6 +814,8 @@ def _menu_medusa_shield():
         for s in results['secrets']:
             if s['type'] == "SCAN_ERROR":
                 print(f"  [{naranja('INCOMPLETO')}] No se pudo revisar {resaltar(os.path.basename(s['file']))}; verifica permisos y vuelve a ejecutar.")
+            elif s['type'] == "SCAN_SKIPPED":
+                print(f"  [{naranja('OMITIDO')}] No se siguió el enlace simbólico {resaltar(os.path.basename(s['file']))}.")
             else:
                 print(f"  [{fallo('EXPOSED')}] {s['type']} en {resaltar(os.path.basename(s['file']))} (Línea {s['line']})")
     else:

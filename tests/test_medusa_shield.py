@@ -8,6 +8,28 @@ from core.medusa_shield import scan_for_secrets
 
 
 class MedusaShieldTests(unittest.TestCase):
+    def test_integrity_audit_reports_presence_only_not_verified_content(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original_cwd = Path.cwd()
+            try:
+                import os
+                os.chdir(directory)
+                Path("core").mkdir()
+                Path("config").write_text("not a directory", encoding="utf-8")
+                results = medusa_shield.audit_ai_integrity()
+            finally:
+                os.chdir(original_cwd)
+
+        self.assertEqual(
+            results,
+            [
+                {"module": "core", "status": "PRESENT", "check": "Directorio presente; contenido no verificado"},
+                {"module": "config", "status": "MISSING", "check": "Directorio crítico no encontrado"},
+                {"module": "ui", "status": "MISSING", "check": "Directorio crítico no encontrado"},
+            ],
+        )
+        self.assertNotIn("VERIFIED", repr(results))
+
     def test_reports_secret_type_and_line_without_exposing_value(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "config.txt"
@@ -158,7 +180,7 @@ class MedusaShieldTests(unittest.TestCase):
                 {"file": "/private/test-root/restricted/config.env", "type": "SCAN_ERROR", "line": 0},
                 {"file": "private/external.txt", "type": "SCAN_SKIPPED", "line": 0},
             ],
-            "integrity": [{"module": "core", "status": "VERIFIED", "check": "ok"}],
+            "integrity": [{"module": "core", "status": "PRESENT", "check": "Directorio presente; contenido no verificado"}],
         }
         output = io.StringIO()
         with patch("core.medusa_shield.medusa_full_scan", return_value=results), \
@@ -175,6 +197,8 @@ class MedusaShieldTests(unittest.TestCase):
         self.assertIn("config.env", shown)
         self.assertNotIn("test-root", shown)
         self.assertNotIn(str(Path("private")), shown)
+        self.assertIn("PRESENCIA DE MÓDULOS", shown)
+        self.assertIn("no verifica integridad de archivos", shown)
 
 
 if __name__ == "__main__":

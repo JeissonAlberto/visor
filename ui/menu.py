@@ -821,11 +821,12 @@ def _menu_medusa_shield():
     else:
         print(f"  {ok('No se detectaron secretos o llaves expuestas.')}")
         
-    # Reportar Integridad
-    print(f"\n  {titulo('2. AUDITORÍA DE INTEGRIDAD DE IA')}")
+    # Reportar presencia de directorios, sin afirmar verificación criptográfica.
+    print(f"\n  {titulo('2. PRESENCIA DE MÓDULOS')}")
     for i in results['integrity']:
-        color_status = ok if i['status'] == "VERIFIED" else fallo
+        color_status = ok if i['status'] == "PRESENT" else fallo
         print(f"  [{color_status(i['status'])}] Módulo {resaltar(i['module'])}: {i['check']}")
+    print(f"  {dim('Nota: esta comprobación solo confirma directorios; no verifica integridad de archivos.')}")
 
     separador()
     input(f"  {dim('Enter para continuar...')}")

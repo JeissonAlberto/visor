@@ -80,15 +80,22 @@ def scan_for_secrets(directory):
     return findings
 
 def audit_ai_integrity():
-    """Vigila la integridad de los hooks y habilidades del agente de IA."""
-    # En Visor, auditamos la carpeta 'core/' y 'skills/'
+    """Comprueba presencia de módulos; no verifica hashes ni integridad de contenido."""
     critical_dirs = ["core", "config", "ui"]
     status = []
-    for d in critical_dirs:
-        if os.path.exists(d):
-            status.append({"module": d, "status": "VERIFIED", "check": "Integrity Check Passed"})
+    for directory in critical_dirs:
+        if os.path.isdir(directory):
+            status.append({
+                "module": directory,
+                "status": "PRESENT",
+                "check": "Directorio presente; contenido no verificado",
+            })
         else:
-            status.append({"module": d, "status": "MISSING", "check": "CRITICAL: Directory not found"})
+            status.append({
+                "module": directory,
+                "status": "MISSING",
+                "check": "Directorio crítico no encontrado",
+            })
     return status
 
 def medusa_full_scan(path="."):

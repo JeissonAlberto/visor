@@ -9,6 +9,9 @@ import re
 # Patrones de búsqueda de secretos (Inspirado en Medusa)
 SECRET_PATTERNS = {
     "GITHUB_TOKEN": r"ghp_[a-zA-Z0-9]{36}",
+    # Detect the current fine-grained PAT shape documented by Gitleaks' rule.
+    # Reference: https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml
+    "GITHUB_FINE_GRAINED_TOKEN": r"github_pat_[A-Za-z0-9_]{82}",
     "GENERIC_API_KEY": r"(?i)(api_key|secret|password|passwd|auth_token)['\"]?\s*[:=]\s*['\"]?([a-zA-Z0-9_\-\.]{16,})['\"]?",
     "MIKROTIK_USER": r"(?i)(user|username)['\"]?\s*[:=]\s*['\"]?(admin|mikrotik|manager)['\"]?",
     "PRIVATE_KEY": r"-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----",

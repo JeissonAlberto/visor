@@ -42,6 +42,30 @@ class MedusaShieldTests(unittest.TestCase):
         self.assertEqual(findings[0]["line"], 2)
         self.assertNotIn("abcdefghijklmnop", findings[0])
 
+    def test_detects_fine_grained_github_token_without_exposing_value(self):
+        token = "github_pat_" + "A" * 82
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "credentials.txt"
+            path.write_text(f"token={token}", encoding="utf-8")
+
+            findings = scan_for_secrets(directory)
+
+        self.assertEqual(
+            findings,
+            [{"file": str(path), "type": "GITHUB_FINE_GRAINED_TOKEN", "line": 1}],
+        )
+        self.assertNotIn(token, repr(findings))
+
+    def test_does_not_flag_truncated_fine_grained_github_token(self):
+        token = "github_pat_" + "A" * 81
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "example.txt"
+            path.write_text(f"token={token}", encoding="utf-8")
+
+            findings = scan_for_secrets(directory)
+
+        self.assertEqual(findings, [])
+
     def test_skips_unreadable_text_without_aborting_scan(self):
         with tempfile.TemporaryDirectory() as directory:
             invalid = Path(directory) / "broken.txt"

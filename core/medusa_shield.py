@@ -20,6 +20,11 @@ SECRET_PATTERNS = {
 def scan_for_secrets(directory):
     """Escanea archivos buscando claves o secretos filtrados."""
     findings = []
+    # os.walk follows a symlink supplied as its top-level path even though its
+    # default does not follow symlinked child directories. Keep the requested
+    # scan scope explicit and report that the root itself was not inspected.
+    if os.path.islink(directory):
+        return [{"file": os.fspath(directory), "type": "SCAN_SKIPPED", "line": 0}]
 
     def report_walk_error(exc):
         # os.walk omite los errores de recorrido si no se proporciona onerror.

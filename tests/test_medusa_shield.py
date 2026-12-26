@@ -144,6 +144,23 @@ class MedusaShieldTests(unittest.TestCase):
             [{"file": str(github_docs / "workflow.md"), "type": "PRIVATE_KEY", "line": 1}],
         )
 
+    def test_skips_symlink_as_scan_root_instead_of_walking_its_target(self):
+        with tempfile.TemporaryDirectory() as parent, tempfile.TemporaryDirectory() as outside:
+            credential = Path(outside) / "credential.txt"
+            credential.write_text(
+                "PRIVATE_KEY: -----BEGIN RSA PRIVATE KEY-----", encoding="utf-8"
+            )
+            root_link = Path(parent) / "scan-root"
+            try:
+                root_link.symlink_to(outside, target_is_directory=True)
+            except (NotImplementedError, OSError) as exc:
+                self.skipTest(f"symlinks unavailable: {exc}")
+
+            self.assertEqual(
+                scan_for_secrets(root_link),
+                [{"file": str(root_link), "type": "SCAN_SKIPPED", "line": 0}],
+            )
+
     def test_skips_file_symlink_to_content_outside_scan_root(self):
         with tempfile.TemporaryDirectory() as directory, tempfile.TemporaryDirectory() as outside:
             outside_file = Path(outside) / "credentials.txt"

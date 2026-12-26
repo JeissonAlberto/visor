@@ -150,6 +150,16 @@ def monitor_once(host: str, ping_count: int = 3,
         node.setdefault("verificaciones", []).append(
             f"Muestra ICMP: {metric.get('perdida_pct', '—')}% pérdida"
         )
+    warnings = topology.get("advertencias", [])
+    if not isinstance(warnings, list):
+        warnings = []
+    icmp_caveat = (
+        "La pérdida ICMP por salto puede reflejar limitación de respuestas del router; "
+        "no demuestra por sí sola pérdida de tráfico reenviado. Contrasta con el destino y otros saltos."
+    )
+    if icmp_caveat not in warnings:
+        warnings.append(icmp_caveat)
+    topology["advertencias"] = warnings
     topology["monitorizacion"] = {
         "motor": "visor_pingplotter_like",
         "objetivo": host,

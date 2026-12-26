@@ -151,6 +151,13 @@ class PathMonitorTests(unittest.TestCase):
             probe_fn=lambda host, count: {"host": host, "perdida_pct": 0, "promedio_ms": 8.0, "alcanzable": True},
         )
         self.assertEqual(result["monitorizacion"]["saltos"][0]["promedio_ms"], 8.0)
+        self.assertTrue(any("limitación de respuestas" in warning for warning in result["advertencias"]))
+        self.assertTrue(any("pérdida de tráfico reenviado" in warning for warning in result["advertencias"]))
+        self.assertEqual(
+            sum("limitación de respuestas" in warning for warning in result["advertencias"]),
+            1,
+        )
+        self.assertEqual(topology["advertencias"], result["advertencias"])
         with tempfile.TemporaryDirectory() as directory:
             paths = write_live_reports(result, Path(directory))
             write_live_reports(result, Path(directory))
